@@ -389,7 +389,7 @@ private func extractNicegramDeeplink(from link: String) -> String? {
     
     // Universal link
     if url.scheme == "https",
-       url.host == "nicegram.app",
+       url.host == "nicegram.me",
        url.path == "/deeplink" {
         return url.queryItems["url"]
     }

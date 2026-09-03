@@ -86,7 +86,7 @@
 "Folder.DeleteAsk" = "حذف المجلد";
 "Folder.NeedPremium" = "هذا المجلد متاح فقط مع Premium. يمكنك الحصول على Premium أو حذف المجلد عن طريق السحب.";
 "Common.SupportChatUsername" = "nicegramchat";
-"Common.FAQUrl" = "https://nicegram.app/faq/";
+"Common.FAQUrl" = "https://nicegram.me/faq/";
 "Common.FAQ.Button" = "الأسئلة الشاسعة حول Nicegram";
 "IAP.Premium.Title" = "Premium";
 "IAP.Premium.Subtitle" = "ميزات فريدة لا يمكنك رفضها!";

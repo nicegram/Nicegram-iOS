@@ -84,7 +84,7 @@
 "Folder.DeleteAsk" = "Ordner löschen";
 "Folder.NeedPremium" = "Dieser Ordner ist nur mit Premium verfügbar. Sie können Premium erwerben oder den Ordner mit Wischen löschen.";
 "Common.SupportChatUsername" = "nicegram_de";
-"Common.FAQUrl" = "https://nicegram.app/faq/";
+"Common.FAQUrl" = "https://nicegram.me/faq/";
 "Common.FAQ.Button" = "Fragen und Antworten";
 "IAP.Premium.Title" = "Premium";
 "IAP.Premium.Subtitle" = "Einzigartige Funktionen, die du nicht ablehnen kannst!";

@@ -121,7 +121,7 @@
 
 - (void)applicationDidFinishLaunching
 {
-    FlickType.returnURL = [NSURL URLWithString:@"https://nicegram.app/flicktype/"];
+    FlickType.returnURL = [NSURL URLWithString:@"https://nicegram.me/"];
 }
 
 - (void)handleActivity:(NSUserActivity *)userActivity

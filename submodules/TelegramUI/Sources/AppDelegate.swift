@@ -437,10 +437,10 @@ private class UserInterfaceStyleObserverWindow: UIWindow {
                 isAppStoreBuild: buildConfig.isAppStoreBuild,
                 isProd: NGENV.is_prod,
                 premiumProductId: NGENV.premium_bundle,
-                privacyUrl: URL(string: "https://nicegram.app/privacy-policy")!,
+                privacyUrl: URL(string: "https://nicegram.me/privacy-policy")!,
                 referralBot: NGENV.referral_bot,
                 telegramAuthBot: NGENV.telegram_auth_bot,
-                termsUrl: URL(string: "https://nicegram.app/terms-of-use")!,
+                termsUrl: URL(string: "https://nicegram.me/terms-of-use")!,
                 webSocketUrl: NGENV.websocket_url
             ),
             accountBackupBridge: {

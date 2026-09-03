@@ -351,7 +351,7 @@ extension PeerInfoScreenNode {
     }
     
     private func openNicegramFaq() {
-        let nicegramFAQUrl = ResolvedUrl.externalUrl("https://nicegram.app/faq")
+        let nicegramFAQUrl = ResolvedUrl.externalUrl("https://nicegram.me/faq")
         openURL(nicegramFAQUrl)
     }
     

@@ -550,7 +550,7 @@ associated_domains_fragment = "" if telegram_bundle_id not in nicegram_bundle_id
 <array>
     <string>applinks:telegram.me</string>
     <string>applinks:t.me</string>
-    <string>applinks:nicegram.app</string>
+    <string>applinks:nicegram.me</string>
     <string>applinks:yfqcuhfv.xyz</string>
     <string>applinks:*.t.me</string>
     <string>webcredentials:t.me</string>

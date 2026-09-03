@@ -84,7 +84,7 @@
 "Folder.DeleteAsk" = "Klasörü Sil";
 "Folder.NeedPremium" = "Bu klasör sadece Premium ile kullanılabilir. Premium’u alabilir ya da kaydırarak klasörü silebilirsiniz.";
 "Common.SupportChatUsername" = "nicegram_tr";
-"Common.FAQUrl" = "https://nicegram.app/tr/faq/";
+"Common.FAQUrl" = "https://nicegram.me/faq/";
 "Common.FAQ.Button" = "Nicegram SSS";
 "IAP.Premium.Title" = "Premium";
 "IAP.Premium.Subtitle" = "Reddedemeyeceğiniz benzersiz özellikler!";

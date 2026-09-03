@@ -84,7 +84,7 @@
 "Folder.DeleteAsk" = "Usuń folder";
 "Folder.NeedPremium" = "Ten folder jest dostępny tylko w wersji Premium. Możesz pobrać wersję Premium lub usunąć folder za pomocą przesunięcia.";
 "Common.SupportChatUsername" = "nicegramchat";
-"Common.FAQUrl" = "https://nicegram.app/faq/";
+"Common.FAQUrl" = "https://nicegram.me/faq/";
 "Common.FAQ.Button" = "Nicegram FAQ";
 "IAP.Premium.Title" = "Premium";
 "IAP.Premium.Subtitle" = "Unikalne funkcje, których nie można odmówić!";
