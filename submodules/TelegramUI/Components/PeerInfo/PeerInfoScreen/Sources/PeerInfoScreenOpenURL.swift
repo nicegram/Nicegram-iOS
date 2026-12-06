@@ -285,6 +285,14 @@ extension PeerInfoScreenNode {
             self.controller?.present(shareController, in: .window(.root))
         }
         
+        // Nicegram ProfileRowTap
+        // The link row shares at once. Upstream first asks the server whether the username is a collectible, and a
+        // lookup that never answers leaves the tap doing nothing (unconfirmed cause of the 06.12 report).
+        if isMainUsername {
+            openShare(nil)
+            return
+        }
+        //
         if let pathComponents = URL(string: url)?.pathComponents, pathComponents.count >= 2, !pathComponents[1].isEmpty {
             let namePart = pathComponents[1]
             progress?.set(.single(true))

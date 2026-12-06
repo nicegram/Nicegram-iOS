@@ -1,5 +1,6 @@
 // Nicegram Imports
 import FeatTgUserNotes
+import NGCore
 import NGData
 import NGLab
 import NGStrings
@@ -244,7 +245,8 @@ func infoItems(
                     textColor: .accent,
                     icon: .qrCode,
                     action: { _, progress in
-                        interaction.openUsername(mainUsername, true, progress)
+                        // Nicegram ProfileRowTap, a tap copies the username instead of sharing it
+                        interaction.ngRowTap(.username(mainUsername))
                     }, linkItemAction: { type, item, _, _, progress in
                         if case .tap = type {
                             if case let .mention(username) = item {
@@ -677,7 +679,8 @@ func infoItems(
                     textColor: .accent,
                     icon: .qrCode,
                     action: { _, progress in
-                        interaction.openUsername(linkText, true, progress)
+                        // Nicegram ProfileRowTap, opens the share screen at once
+                        interaction.ngRowTap(.link(linkText))
                     }, longTapAction: { sourceNode in
                         interaction.openPeerInfoContextMenu(.link(customLink: linkText), sourceNode, nil)
                     }, linkItemAction: { type, item, _, _, progress in
@@ -730,7 +733,8 @@ func infoItems(
                         textColor: .accent,
                         icon: .qrCode,
                         action: { _, progress in
-                            interaction.openUsername(mainUsername, true, progress)
+                            // Nicegram ProfileRowTap, opens the share screen at once
+                            interaction.ngRowTap(.link(mainUsername))
                         }, longTapAction: { sourceNode in
                             interaction.openPeerInfoContextMenu(.link(customLink: nil), sourceNode, nil)
                         }, linkItemAction: { type, item, sourceNode, sourceRect, progress in
@@ -1008,7 +1012,9 @@ func infoItems(
     
     // Nicegram ID
     if NGSettings.showProfileId {
-        items[.nicegram]!.append(PeerInfoScreenLabeledValueItem(id: ngItemId, label: "id", text: idText, textColor: .primary, action: nil, longTapAction: { sourceNode in
+        items[.nicegram]!.append(PeerInfoScreenLabeledValueItem(id: ngItemId, label: "id", text: idText, textColor: .primary, action: { _, _ in
+            interaction.ngRowTap(.id(idText))
+        }, longTapAction: { sourceNode in
             interaction.openPeerInfoContextMenu(.ngId(idText), sourceNode, nil)
         }, requestLayout: { animated in
             interaction.requestLayout(animated)

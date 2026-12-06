@@ -618,6 +618,11 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 self?.getPeerRegDate(peerId: peerId, ownerId: ownerId)
             },
             //
+            // Nicegram ProfileRowTap
+            ngRowTap: { [weak self] tap in
+                self?.ngPerform(tap)
+            },
+            //
             openUsername: { [weak self] value, isMainUsername, progress in
                 self?.openUsername(value: value, isMainUsername: isMainUsername, progress: progress)
             },

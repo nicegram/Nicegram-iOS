@@ -6,6 +6,9 @@ import TelegramCore
 import SwiftSignalKit
 import AccountContext
 import StatisticsUI
+// Nicegram ProfileRowTap
+import NGCore
+//
 
 final class PeerInfoInteraction {
     // Nicegram TranslateBio
@@ -13,6 +16,9 @@ final class PeerInfoInteraction {
     //
     // Nicegram RegDate
     let getPeerRegDate: (Int64, Int64) -> Void
+    //
+    // Nicegram ProfileRowTap
+    let ngRowTap: (ProfileRowTap) -> Void
     //
     let openChat: (EnginePeer.Id?) -> Void
     let openUsername: (String, Bool, Promise<Bool>?) -> Void
@@ -104,6 +110,9 @@ final class PeerInfoInteraction {
         // Nicegram RegDate
         getPeerRegDate: @escaping (Int64, Int64) -> Void,
         //
+        // Nicegram ProfileRowTap
+        ngRowTap: @escaping (ProfileRowTap) -> Void,
+        //
         openUsername: @escaping (String, Bool, Promise<Bool>?) -> Void,
         openPhone: @escaping (String, ASDisplayNode, ContextGesture?, Promise<Bool>?) -> Void,
         editingOpenNotificationSettings: @escaping () -> Void,
@@ -192,6 +201,9 @@ final class PeerInfoInteraction {
         //
         // Nicegram RegDate
         self.getPeerRegDate = getPeerRegDate
+        //
+        // Nicegram ProfileRowTap
+        self.ngRowTap = ngRowTap
         //
         self.openUsername = openUsername
         self.openPhone = openPhone
