@@ -9,7 +9,7 @@ on:
 jobs:
   package-tests:
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 170
     steps:
       - uses: webfactory/ssh-agent@v0.5.4
         with:
@@ -54,22 +54,29 @@ jobs:
             for t in $TARGETS; do echo "<TestableReference skipped = \"NO\" parallelizable = \"NO\">$(ref $t)</TestableReference>"; done
             echo '</Testables></TestAction><LaunchAction buildConfiguration = "Debug"></LaunchAction></Scheme>'
           } > .swiftpm/xcode/xcshareddata/xcschemes/Rel17740Tests.xcscheme
-          if ! xcodebuild build-for-testing -scheme Rel17740Tests -destination "platform=iOS Simulator,id=$UDID" \
-              -testProductsPath "$OUT/tests.xctestproducts" -derivedDataPath "$OUT/dd" \
-              -skipMacroValidation -skipPackagePluginValidation > "$OUT/build.log" 2>&1; then
-            echo "::notice title=disk after build::$(df -h "$RUNNER_TEMP" | tail -1)"
-            python3 - "$OUT/build.log" <<'PY'
-          import sys
+          built=0
+          for attempt in 1 2 3; do
+            if xcodebuild build-for-testing -scheme Rel17740Tests -destination "platform=iOS Simulator,id=$UDID" \
+                -testProductsPath "$OUT/tests.xctestproducts" -derivedDataPath "$OUT/dd" \
+                -skipMacroValidation -skipPackagePluginValidation > "$OUT/build-$attempt.log" 2>&1; then
+              built=1; echo "::notice title=build::succeeded on attempt $attempt"; break
+            fi
+            python3 - "$OUT/build-$attempt.log" "$attempt" <<'PY'
+          import re, sys
           lines = open(sys.argv[1], errors="replace").read().splitlines()
-          idx = [i for i, l in enumerate(lines) if "error:" in l]
-          block = []
-          for i in idx[:8]:
-              block += lines[i:i + 14] + ["----"]
-          text = "\n".join(block)[:3800] or "\n".join(lines[-40:])[:3800]
-          print("::error title=build::" + text.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
+          keys = re.compile(r"error:|Internal Error|crash|Stack dump|Please submit a bug|nonzero exit|Abort trap|Killed|Segmentation|failed with exit code|The following build commands failed")
+          hits = []
+          for i, l in enumerate(lines):
+              if keys.search(l):
+                  hits.append(l[:300])
+                  if "The following build commands failed" in l:
+                      hits += [x[:300] for x in lines[i + 1:i + 12]]
+          text = "\n".join(dict.fromkeys(hits))[:3800] or "\n".join(lines[-30:])[:3800]
+          print(f"::error title=build attempt {sys.argv[2]}::" + text.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
           PY
-            exit 1
-          fi
+          done
+          echo "::notice title=disk after build::$(df -h "$RUNNER_TEMP" | tail -1)"
+          [ "$built" = 1 ] || exit 1
           failed=0
           for t in $TARGETS; do
             xcodebuild test-without-building -testProductsPath "$OUT/tests.xctestproducts" \
