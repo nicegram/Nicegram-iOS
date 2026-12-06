@@ -54,9 +54,18 @@ jobs:
             echo '</Testables></TestAction><LaunchAction buildConfiguration = "Debug"></LaunchAction></Scheme>'
           } > .swiftpm/xcode/xcshareddata/xcschemes/Rel17740Tests.xcscheme
           if ! xcodebuild build-for-testing -scheme Rel17740Tests -destination "platform=iOS Simulator,id=$UDID" \
-              -testProductsPath "$OUT/tests.xctestproducts" -onlyUsePackageVersionsFromResolvedFile \
+              -testProductsPath "$OUT/tests.xctestproducts" \
               -skipMacroValidation -skipPackagePluginValidation > "$OUT/build.log" 2>&1; then
-            grep -E "error:" "$OUT/build.log" | sort -u | head -30 | while read -r line; do echo "::error title=build::${line:0:400}"; done || true
+            python3 - "$OUT/build.log" <<'PY'
+          import sys
+          lines = open(sys.argv[1], errors="replace").read().splitlines()
+          idx = [i for i, l in enumerate(lines) if "error:" in l]
+          block = []
+          for i in idx[:8]:
+              block += lines[i:i + 14] + ["----"]
+          text = "\n".join(block)[:3800] or "\n".join(lines[-40:])[:3800]
+          print("::error title=build::" + text.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
+          PY
             exit 1
           fi
           failed=0
