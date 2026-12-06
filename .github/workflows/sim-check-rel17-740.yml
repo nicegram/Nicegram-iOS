@@ -1,0 +1,86 @@
+name: Package tests (REL-17 2.7.0 (740), temporary)
+
+# Temporary branch-only check of the 740 review-mode and paywall fixes. Never runs on beta*, uses no signing.
+on:
+  push:
+    branches:
+      - sim-check-rel17-740
+
+jobs:
+  package-tests:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: webfactory/ssh-agent@v0.5.4
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: Add SSH known hosts
+        run: ssh-keyscan ssh.bitbucket.org >> ~/.ssh/known_hosts
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+
+      - name: Set active Xcode path
+        run: |
+          XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          sudo xcode-select -s /Applications/Xcode_$XCODE_VERSION.app/Contents/Developer
+
+      - name: Package tests
+        working-directory: packages/nicegram-assistant-ios
+        env:
+          TARGETS: >-
+            CoreReviewPolicyTests CoreAssistantHomeTests FeatAssistantTests FeatAssistantToolsWiringTests
+            FeatAssistantMemoryTests FeatAssistantTokensTests FeatAssistantAgentsTests FeatAssistantDialogueTests
+            FeatOnboardingCoreTests FeatOnboardingV4Tests ReviewLegacyBehavioursTests PaywallIntroductoryTests
+            FeatTgAccountShopTests FeatAppReviewTests NGCoreTests
+        run: |
+          set -o pipefail
+          OUT="$RUNNER_TEMP/pkg"; mkdir -p "$OUT"
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID" || true
+          ref() { echo "<BuildableReference BuildableIdentifier = \"primary\" BlueprintIdentifier = \"PACKAGE-TARGET:$1\" BuildableName = \"$1\" BlueprintName = \"$1\" ReferencedContainer = \"container:\"></BuildableReference>"; }
+          mkdir -p .swiftpm/xcode/xcshareddata/xcschemes
+          {
+            echo '<?xml version="1.0" encoding="UTF-8"?><Scheme LastUpgradeVersion = "1340" version = "1.7">'
+            echo '<BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES"><BuildActionEntries>'
+            for t in $TARGETS; do echo "<BuildActionEntry buildForTesting = \"YES\" buildForRunning = \"NO\" buildForProfiling = \"NO\" buildForArchiving = \"NO\" buildForAnalyzing = \"NO\">$(ref $t)</BuildActionEntry>"; done
+            echo '</BuildActionEntries></BuildAction><TestAction buildConfiguration = "Debug" shouldUseLaunchSchemeArgsEnv = "YES"><Testables>'
+            for t in $TARGETS; do echo "<TestableReference skipped = \"NO\" parallelizable = \"NO\">$(ref $t)</TestableReference>"; done
+            echo '</Testables></TestAction><LaunchAction buildConfiguration = "Debug"></LaunchAction></Scheme>'
+          } > .swiftpm/xcode/xcshareddata/xcschemes/Rel17740Tests.xcscheme
+          if ! xcodebuild build-for-testing -scheme Rel17740Tests -destination "platform=iOS Simulator,id=$UDID" \
+              -testProductsPath "$OUT/tests.xctestproducts" -onlyUsePackageVersionsFromResolvedFile \
+              -skipMacroValidation -skipPackagePluginValidation > "$OUT/build.log" 2>&1; then
+            grep -E "error:" "$OUT/build.log" | sort -u | head -30 | while read -r line; do echo "::error title=build::${line:0:400}"; done || true
+            exit 1
+          fi
+          failed=0
+          for t in $TARGETS; do
+            xcodebuild test-without-building -testProductsPath "$OUT/tests.xctestproducts" \
+              -destination "platform=iOS Simulator,id=$UDID" -only-testing:"$t" -parallel-testing-enabled NO \
+              -resultBundlePath "$OUT/$t.xcresult" > "$OUT/$t.log" 2>&1 || true
+            xcrun xcresulttool get test-results summary --path "$OUT/$t.xcresult" > "$OUT/$t.json" 2>/dev/null || echo '{}' > "$OUT/$t.json"
+            python3 - "$t" "$OUT/$t.json" <<'PY' || failed=1
+          import json, sys
+          name, path = sys.argv[1], sys.argv[2]
+          d = json.load(open(path))
+          print(f"::notice title={name}::{d.get('result', 'No result')} passed {d.get('passedTests')} failed {d.get('failedTests')} skipped {d.get('skippedTests')}")
+          for f in d.get("testFailures", [])[:15]:
+              ident = f.get("testIdentifierString") or f.get("testName")
+              print(f"::error title={name} failure::{ident}: {(f.get('failureText') or '').strip()[:300]}")
+          sys.exit(0 if d.get("result") == "Passed" else 1)
+          PY
+          done
+          exit $failed
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: package-tests
+          path: ${{ runner.temp }}/pkg/*.json
+          retention-days: 7
