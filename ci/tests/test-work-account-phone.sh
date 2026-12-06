@@ -2,7 +2,7 @@
 #
 # On a work account the app never shows or sends the account's own phone
 # number. Each place that would carries a marked guard in Telegram code, and
-# .claude/skills/tg-merge/scripts/work-account-phone.py checks that every one is
+# .agents/skills/tg-merge/scripts/work-account-phone.py checks that every one is
 # still there. This test asserts each site against the real tree, one assertion
 # per site, then proves on a fixture copy that the check fails when a guard, an
 # alert or a whole block is lost, or a block appears where the list does not
@@ -12,7 +12,7 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-SCRIPT="$ROOT/.claude/skills/tg-merge/scripts/work-account-phone.py"
+SCRIPT="$ROOT/.agents/skills/tg-merge/scripts/work-account-phone.py"
 
 failures=0
 check() { # $1=label  $2=expected  $3=actual

@@ -164,6 +164,61 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
         return controller
     }
     
+    // Nicegram SystemLanguage: the hidden splash is where upstream applied a
+    // language before the phone entry; without it the pre-account UI stays on
+    // the English default (defaultPresentationStrings). Apply the device
+    // language's langpack first, then push. On error or timeout the English
+    // screen appears (degraded, never blocked).
+    private func pushPhoneEntryApplyingSystemLanguage() {
+        let accountManager = self.sharedContext.accountManager
+        let systemLanguageCode = Bundle.main.preferredLocalizations.first ?? "en"
+
+        Task { @MainActor in
+            do {
+                let currentCode: String? = try await (accountManager.transaction { transaction -> String? in
+                    return transaction.getSharedData(SharedDataKeys.localizationSettings)?.get(LocalizationSettings.self)?.primaryComponent.languageCode
+                }).awaitForFirstValue()
+
+                if currentCode != nil || systemLanguageCode == "en" {
+                    self.pushPhoneEntry()
+                    return
+                }
+
+                try await (self.engine.localization.downloadAndApplyLocalization(
+                    accountManager: accountManager,
+                    languageCode: systemLanguageCode
+                )
+                |> timeout(
+                    10.0,
+                    queue: Queue.mainQueue(),
+                    alternate: .single(Void())
+                )).awaitForCompletion()
+
+                let strings: PresentationStrings = try await (accountManager.transaction { transaction -> PresentationStrings in
+                    guard let localizationSettings = transaction.getSharedData(SharedDataKeys.localizationSettings)?.get(LocalizationSettings.self) else {
+                        return defaultPresentationStrings
+                    }
+                    return PresentationStrings(primaryComponent: PresentationStrings.Component(languageCode: localizationSettings.primaryComponent.languageCode, localizedName: localizationSettings.primaryComponent.localizedName, pluralizationRulesCode: localizationSettings.primaryComponent.customPluralizationCode, dict: dictFromLocalization(localizationSettings.primaryComponent.localization)), secondaryComponent: localizationSettings.secondaryComponent.flatMap({ PresentationStrings.Component(languageCode: $0.languageCode, localizedName: $0.localizedName, pluralizationRulesCode: $0.customPluralizationCode, dict: dictFromLocalization($0.localization)) }), groupingSeparator: "")
+                }).awaitForFirstValue()
+
+                self.presentationData = self.presentationData.withStrings(strings)
+                self.pushPhoneEntry()
+            } catch {
+                // The download failed outright (e.g. offline) — do not wait out
+                // the timeout, show the English screen now.
+                self.pushPhoneEntry()
+            }
+        }
+    }
+
+    private func pushPhoneEntry() {
+        var controllers: [ViewController] = []
+        // hide splashController
+        controllers.append(self.phoneEntryController(countryCode: AuthorizationSequenceCountrySelectionController.defaultCountryCode(), number: "", splashController: nil))
+        self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
+    }
+    //
+    
     private func phoneEntryController(countryCode: Int32, number: String, splashController: AuthorizationSequenceSplashController?) -> AuthorizationSequencePhoneEntryController {
         var currentController: AuthorizationSequencePhoneEntryController?
         for c in self.viewControllers {
@@ -1290,11 +1345,12 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
                 case .empty:
                     if let _ = self.viewControllers.last as? AuthorizationSequenceSplashController {
                     } else {
-                        var controllers: [ViewController] = []
-                        // Nicegram, hide splashController
-                        controllers.append(self.phoneEntryController(countryCode: AuthorizationSequenceCountrySelectionController.defaultCountryCode(), number: "", splashController: nil))
+                        // Nicegram SystemLanguage: the hidden splash used to
+                        // apply the pre-account language before the phone entry;
+                        // pushPhoneEntryApplyingSystemLanguage() applies the device
+                        // language's langpack first
+                        self.pushPhoneEntryApplyingSystemLanguage()
                         //
-                        self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
                     }
                 case let .phoneEntry(countryCode, number):
                     var controllers: [ViewController] = []

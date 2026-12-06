@@ -12,7 +12,7 @@ pipelines:
   # entrypoint the current image actually provides.
   #
   # The merge-to-develop skill decides whether to wait for a review by reading THIS
-  # FILE (`.claude/skills/merge-to-develop/scripts/bb-repo.sh review-enabled`): an
+  # FILE (`.agents/skills/merge-to-develop/scripts/bb-repo.sh review-enabled`): an
   # uncommented line mentioning `pr-agent` is what turns waiting back on. So
   # re-enabling here needs no matching change on the skill side, and disabling it
   # again needs none either -- keep the two in sync by keeping this the only switch.
@@ -55,14 +55,16 @@ pipelines:
             
             - cd $GH_REPO_PATH
             # Fork-internal tooling and process docs stay out of the public mirror.
-            # docs/changes is in this set too: change records describe gating,
-            # remote-config keys and unreleased behaviour. So is docs/crashes:
-            # the crash registry states crash volumes, affected-user counts and
-            # our written judgement that specific upstream Telegram bugs are
-            # abandoned. Safe to delete here
+            # .claude (Claude Code settings) and .agents (agent skills and scripts)
+            # are in this set: they name internal services and the team's workflow.
+            # So is docs/nicegram, the fork's own docs: conventions and procedures,
+            # the upstream-merge state, the change records (they describe gating,
+            # remote-config keys and unreleased behaviour) and the crash registry
+            # (crash volumes, affected-user counts and our written judgement that
+            # specific upstream Telegram bugs are abandoned). Safe to delete here
             # (unlike packages/, which Package.swift and MODULE.bazel require
             # present): nothing in the build reads any of these paths.
-            - rm -rf .claude docs/superpowers docs/tg-merge docs/changes docs/crashes
+            - rm -rf .claude .agents docs/superpowers docs/nicegram
             # Assert the private package is recorded as a gitlink, never as
             # files. The mirror must keep packages/ as a submodule reference —
             # Package.swift and MODULE.bazel require it present for the release
@@ -75,7 +77,7 @@ pipelines:
                 echo "ERROR: packages/ has an entry that is not a gitlink ($n entries staged; non-160000 rows: $bad)"; exit 1
               fi
             - |
-              if git diff --cached --name-only --diff-filter=d | grep -qE '^(\.claude|docs/superpowers|docs/tg-merge|docs/changes|docs/crashes)/'; then
+              if git diff --cached --name-only --diff-filter=d | grep -qE '^(\.claude|\.agents|docs/superpowers|docs/nicegram)/'; then
                 echo "ERROR: fork-internal docs staged for the public mirror"; exit 1
               fi
             - git config user.email "denis.shilovichhh@gmail.com"

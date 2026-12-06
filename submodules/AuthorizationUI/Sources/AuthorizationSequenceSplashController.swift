@@ -91,7 +91,8 @@ public final class AuthorizationSequenceSplashController: ViewController {
         self.statusBar.statusBarStyle = theme.intro.statusBarStyle.style
         
         self.controller.startMessaging = { [weak self] in
-            self?.activateLocalization("en")
+            // Nicegram SystemLanguage: default to the device language
+            self?.activateLocalization(Bundle.main.preferredLocalizations.first ?? "en")
         }
         self.controller.startMessagingInAlternativeLanguage = { [weak self] code in
             if let code = code {
@@ -100,7 +101,8 @@ public final class AuthorizationSequenceSplashController: ViewController {
         }
         
         self.startButton.pressed = { [weak self] in
-            self?.activateLocalization("en")
+            // Nicegram SystemLanguage: default to the device language
+            self?.activateLocalization(Bundle.main.preferredLocalizations.first ?? "en")
         }
         
         self.controller.createStartButton = { [weak self] width in

@@ -492,8 +492,11 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                         strongSelf.transcribeDisposable?.dispose()
                         strongSelf.transcribeDisposable = nil
                     })
-                // Nicegram Transcription
-                } else if !isLongMedia() && arguments.associatedData.isPremium {
+                // Nicegram Transcription: unlike upstream, we always show the
+                // transcription button, so only Telegram-Premium accounts go to
+                // Telegram's speech-to-text (any duration — the server decides);
+                // everyone else falls through to the Nicegram engine below.
+                } else if arguments.associatedData.isPremium {
                     self.transcribeDisposable = (context.engine.messages.transcribeAudio(messageId: message.id)
                     |> deliverOnMainQueue).startStrict(next: { [weak self] result in
                         guard let strongSelf = self else {
@@ -2289,12 +2292,6 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
     }
     
     // Nicegram Transcription
-    private func isLongMedia(_ limit: Double = 2 * 60) -> Bool {
-        let duration = message?.media.compactMap({ $0 as? TelegramMediaFile }).first(where: { $0.isVoice })?.duration ?? 0
-        
-        return duration >= limit
-    }
-    
     @MainActor
     private func updateStateAndLayout(
         animated: Bool = true,

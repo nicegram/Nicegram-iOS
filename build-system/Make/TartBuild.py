@@ -1039,6 +1039,8 @@ def remote_build_tart(macos_version, bazel_cache_host, configuration, build_inpu
             "/buildbox/",
             "/build/",
             ".build/",
+            # Nicegram agent worktrees, excluded like the .claude one below
+            "/.worktrees/",
             "/.claude/worktrees/"
         ]
         session.upload_directory(local_path=base_dir, remote_path="/Users/Shared/telegram-ios", exclude_patterns=source_exclude_patterns)

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // The fork's rules. AGENTS.md and CLAUDE.md are discovered on their own; this file is
+  // the only one of the three no harness finds by name.
+  "instructions": ["NICEGRAM-AGENTS.md"],
+  // Worktrees live inside the repository under a tool-neutral name.
+  "worktree": {
+    "directory": ".worktrees",
+  },
+}

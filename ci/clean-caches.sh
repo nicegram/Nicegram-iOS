@@ -48,7 +48,7 @@
 # that path, leaving every other orphan reported and kept. It exists so that
 # merge-to-develop can prune the worktree it just removed without asking: an
 # unscoped prune also deletes stores whose checkout is only temporarily absent
-# -- build-to-testflight's persistent .claude/worktrees/testflight-build is
+# -- build-to-testflight's persistent .worktrees/testflight-build is
 # recreated at the same path, so its output base is meant to survive between
 # builds -- and stores of other projects on this machine.
 #

@@ -1,4 +1,5 @@
 // Nicegram Imports
+import FeatAssistant
 import FeatTgAccountShop
 import FeatTgAppsCenter
 import NGAiChatUI
@@ -234,9 +235,25 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     //
 
     // Nicegram AiChat
-    if AiChatUITgHelper.isAiBotFeatureEnabled() {
+    let assistantEntries = AssistantTgHelper.settingsEntries()
+    if let entry = assistantEntries.first(where: { $0.kind == .assistantSettings }) {
+        items[.nicegram]!.append(PeerInfoScreenDisclosureItem(id: -1, text: entry.title, icon: PresentationResourcesSettings.ngAiChatIcon, action: {
+            Task { @MainActor in
+                entry.open()
+            }
+        }))
+    } else if AiChatUITgHelper.isAiBotFeatureEnabled() {
         items[.nicegram]!.append(PeerInfoScreenDisclosureItem(id: -1, text: AiChatUITgHelper.botName, icon: PresentationResourcesSettings.ngAiChatIcon, action: {
                  interaction.openSettings(.nicegramAiChatBot)
+        }))
+    }
+    //
+    // Nicegram AssistantProfile
+    if let entry = assistantEntries.first(where: { $0.kind == .profile }) {
+        items[.nicegram]!.append(PeerInfoScreenDisclosureItem(id: -2, text: entry.title, icon: PresentationResourcesSettings.ngSettingsIcon, action: {
+            Task { @MainActor in
+                entry.open()
+            }
         }))
     }
     //

@@ -23,6 +23,8 @@ NGDEPS = [
     "@swiftpkg_nicegram_assistant_ios//:FeatCallRecorder",
     "@swiftpkg_nicegram_assistant_ios//:FeatChatBanner",
     "@swiftpkg_nicegram_assistant_ios//:FeatDockWidget",
+    # Nicegram Assistant Tools (REL-11): TelegramToolHostImpl leaves hidden chats out
+    "@swiftpkg_nicegram_assistant_ios//:FeatHiddenChats",
     "@swiftpkg_nicegram_assistant_ios//:FeatLaunchOverlays",
     "@swiftpkg_nicegram_assistant_ios//:FeatOnboarding",
     "@swiftpkg_nicegram_assistant_ios//:FeatSensitiveContentAccess",

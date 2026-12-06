@@ -94,14 +94,17 @@ MODULE.bazel.lock
 **/node_modules/
 tools/sim-watcher/dist/
 
-# Nicegram: track shared Claude Code rules
+# Nicegram: track the agent skills and scripts, and the Claude Code adapter
 !/.claude/
 /.claude/*
-!/.claude/reference/
-!/.claude/rules/
-!/.claude/scripts/
 !/.claude/settings.json
-!/.claude/skills/
+!/.claude/skills
+/.agents/*
+!/.agents/skills/
+!/.agents/scripts/
+
+# MARK: Nicegram, agent worktrees and the SwiftPM scratch beside them
+/.worktrees/
 
 # MARK: Nicegram, Superpowers subagent-driven-development scratch workspace
 /.superpowers/

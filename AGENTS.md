@@ -2,8 +2,9 @@
 
 <!-- Nicegram: the pointer and the dataroom block below are the fork's. On an upstream merge keep them
      right under this heading, above upstream's own text; only the dataroom's adopt.py edits the block. -->
-This is Nicegram, a fork of Telegram-iOS. Read `NICEGRAM-AGENTS.md` (the fork's rules) and `CLAUDE.md` (the
-upstream project guide) before changing anything.
+This is Nicegram, a fork of Telegram-iOS. The fork's rules are `NICEGRAM-AGENTS.md`: a harness that loads it
+from config already has it in context, and any other agent reads it before changing anything. For building,
+testing and the feature workflow it outranks the upstream text below.
 
 <!-- BEGIN nicegram-dataroom-protocol v1 -->
 ## Nicegram dataroom: before and after every task

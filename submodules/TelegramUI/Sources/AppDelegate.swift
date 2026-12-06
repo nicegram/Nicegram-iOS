@@ -9,6 +9,7 @@ import NGCore
 import NGData
 import NGDataSharing
 import NGEntryPoint
+import TelegramBridge
 import NGEnv
 import NGLogging
 import NGRepoUser
@@ -591,6 +592,12 @@ private class UserInterfaceStyleObserverWindow: UIWindow {
                 )
             }
         )
+        //
+        // Nicegram Assistant Tools (REL-11 host adapter, wired by REL-17). Inert until the executor
+        // runs, and the executor runs nothing while assistantTelegramToolsEnabled is off (KD-01).
+        TelegramBridgeModule.shared.telegramToolHost.register {
+            TelegramToolHostImpl(sharedContextProvider: sharedContextProvider)
+        }
         //
         // Nicegram AccountBackup
         accountManagerCallbacks = AccountManagerCallbacks(
