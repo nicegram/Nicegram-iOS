@@ -38,6 +38,7 @@ jobs:
         run: |
           set -o pipefail
           OUT="$RUNNER_TEMP/pkg"; mkdir -p "$OUT"
+          echo "::notice title=disk before::$(df -h "$RUNNER_TEMP" | tail -1)"
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json,sys
           d=json.load(sys.stdin)["devices"]
@@ -54,8 +55,9 @@ jobs:
             echo '</Testables></TestAction><LaunchAction buildConfiguration = "Debug"></LaunchAction></Scheme>'
           } > .swiftpm/xcode/xcshareddata/xcschemes/Rel17740Tests.xcscheme
           if ! xcodebuild build-for-testing -scheme Rel17740Tests -destination "platform=iOS Simulator,id=$UDID" \
-              -testProductsPath "$OUT/tests.xctestproducts" \
+              -testProductsPath "$OUT/tests.xctestproducts" -derivedDataPath "$OUT/dd" \
               -skipMacroValidation -skipPackagePluginValidation > "$OUT/build.log" 2>&1; then
+            echo "::notice title=disk after build::$(df -h "$RUNNER_TEMP" | tail -1)"
             python3 - "$OUT/build.log" <<'PY'
           import sys
           lines = open(sys.argv[1], errors="replace").read().splitlines()
@@ -85,6 +87,7 @@ jobs:
           sys.exit(0 if d.get("result") == "Passed" else 1)
           PY
           done
+          rm -rf "$OUT/dd"
           exit $failed
 
       - uses: actions/upload-artifact@v4
