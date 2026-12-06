@@ -1,0 +1,61 @@
+name: Sim check (REL-17, temporary)
+
+# Temporary branch-only check for the REL-17 profile row fix. Never runs on beta*, uses no signing.
+on:
+  push:
+    branches:
+      - sim-check-rel17
+
+jobs:
+  package-tests:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: webfactory/ssh-agent@v0.5.4
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: Add SSH known hosts
+        run: ssh-keyscan ssh.bitbucket.org >> ~/.ssh/known_hosts
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+
+      - name: Set active Xcode path
+        run: |
+          XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          sudo xcode-select -s /Applications/Xcode_$XCODE_VERSION.app/Contents/Developer
+
+      - name: NGCoreTests
+        working-directory: packages/nicegram-assistant-ios
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcodebuild test -scheme NGCoreTests -destination "platform=iOS Simulator,id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/NGCoreTests.xcresult" \
+            -skipMacroValidation -skipPackagePluginValidation -parallel-testing-enabled NO 2>&1 | grep -E "Test (Suite|Case)|✔|✘|passed|failed|error:" | tail -200
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/NGCoreTests.xcresult" | tee "$RUNNER_TEMP/NGCoreTests-summary.json"
+
+      # Logs and artifacts need a GitHub login; annotations are public, so the counts are reported as one.
+      - name: Report counts
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP/NGCoreTests-summary.json" <<'PY' || echo "::error title=NGCoreTests::no result summary"
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print(f"::notice title=NGCoreTests::{d.get('result')} passed {d.get('passedTests')} failed {d.get('failedTests')} skipped {d.get('skippedTests')}")
+          for f in d.get("testFailures", [])[:20]:
+              name = f.get("testIdentifierString") or f.get("testName")
+              print(f"::error title=NGCoreTests failure::{name}: {(f.get('failureText') or '').strip()[:300]}")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NGCoreTests
+          path: ${{ runner.temp }}/NGCoreTests-summary.json
+          retention-days: 7
