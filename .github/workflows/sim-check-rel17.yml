@@ -59,3 +59,139 @@ jobs:
           name: NGCoreTests
           path: ${{ runner.temp }}/NGCoreTests-summary.json
           retention-days: 7
+
+  profile-rows-recording:
+    runs-on: xcode-27
+    timeout-minutes: 330
+    env:
+      SOURCE_PATH: /Users/telegram/telegram-ios
+    steps:
+      - uses: webfactory/ssh-agent@v0.5.4
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: Add SSH known hosts
+        run: ssh-keyscan ssh.bitbucket.org >> ~/.ssh/known_hosts
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+
+      - name: Set active Xcode path
+        run: |
+          XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          sudo xcode-select -s /Applications/Xcode_$XCODE_VERSION.app/Contents/Developer
+
+      - name: Create canonical source directory
+        run: |
+          sudo mkdir -p /Users/telegram
+          sudo chown -R $(whoami) /Users/telegram
+          cp -R "$GITHUB_WORKSPACE" /Users/telegram/
+          mv "/Users/telegram/$(basename "$GITHUB_WORKSPACE")" "$SOURCE_PATH"
+
+      # The fake codesigning profiles are for ph.telegra.Telegraph / C67CF9S4VU; the API id and hash stay the
+      # team's test configuration. The file is never printed and is deleted at the end.
+      - name: Telegram configuration
+        env:
+          TELEGRAM_CONFIGURATION_TEST: ${{ secrets.TELEGRAM_CONFIGURATION_TEST }}
+        run: |
+          python3 - "$RUNNER_TEMP/telegram-configuration.json" <<'PY'
+          import base64, json, os, sys
+          config = json.loads(base64.b64decode(os.environ["TELEGRAM_CONFIGURATION_TEST"]))
+          config.update({"bundle_id": "ph.telegra.Telegraph", "team_id": "C67CF9S4VU", "is_appstore_build": False})
+          with open(sys.argv[1], "w") as f:
+              json.dump(config, f)
+          print("configuration written, keys:", len(config))
+          PY
+
+      - name: Pin the UI test runner to an installed simulator
+        working-directory: ${{ env.SOURCE_PATH }}
+        run: |
+          read DEVICE OS < <(xcrun simctl list -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          rt = [r for r in d["runtimes"] if r["platform"] == "iOS" and r["isAvailable"]]
+          rt.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
+          r = rt[-1]
+          names = [t["name"] for t in r.get("supportedDeviceTypes", []) if t["name"].startswith("iPhone") and t["productFamily"] == "iPhone"]
+          pref = [n for n in names if "Pro" in n and "Max" not in n] or names
+          print(pref[-1].replace(" ", "_"), r["version"])')
+          DEVICE=${DEVICE//_/ }
+          echo "runner: $DEVICE / $OS"
+          python3 - "$DEVICE" "$OS" <<'PY'
+          import re, sys
+          p = "Telegram/BUILD"
+          s = open(p).read()
+          s = s.replace('device_type = "iPhone 17",\n    os_version = "26.2",', f'device_type = "{sys.argv[1]}",\n    os_version = "{sys.argv[2]}",', 1)
+          open(p, "w").write(s)
+          PY
+          grep -n -A3 'ios_test_runner(' Telegram/BUILD | head -6
+
+      - name: UI test with simulator recording
+        working-directory: ${{ env.SOURCE_PATH }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/rec"
+          xcrun simctl list devices booted -j > "$RUNNER_TEMP/booted-before.json"
+          # Records every simulator the test runner boots, from the moment it boots.
+          (
+            while true; do
+              for u in $(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}'); do
+                if [ ! -e "$RUNNER_TEMP/rec/$u.pid" ]; then
+                  xcrun simctl io "$u" recordVideo --codec=h264 --force "$RUNNER_TEMP/rec/$u.mp4" > "$RUNNER_TEMP/rec/$u.log" 2>&1 &
+                  echo $! > "$RUNNER_TEMP/rec/$u.pid"
+                fi
+              done
+              sleep 1
+            done
+          ) &
+          echo $! > "$RUNNER_TEMP/rec/poller.pid"
+          set +e
+          python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$RUNNER_TEMP/bazel-cache" \
+            test --configurationPath "$RUNNER_TEMP/telegram-configuration.json" \
+            --codesigningInformationPath buildbox/fake-codesigning \
+            --target //Telegram:iOSAppUITestSuite --testFilter NicegramProfileRowTapUITests > "$RUNNER_TEMP/make.log" 2>&1
+          rc=$?
+          set -e
+          kill "$(cat "$RUNNER_TEMP/rec/poller.pid")" || true
+          for f in "$RUNNER_TEMP"/rec/*.pid; do [ "$(basename "$f")" = poller.pid ] || kill -INT "$(cat "$f")" 2>/dev/null || true; done
+          sleep 5
+          grep -E "^(ERROR|FAIL)|error:|Executed|INFO: Build completed|PASSED|FAILED|NO STATUS" "$RUNNER_TEMP/make.log" | grep -v "^INFO: From" | sed -E 's#[^ ]*packages/nicegram-assistant-ios[^ :]*#<package>#g' | tail -40
+          echo "make.py exit $rc"
+          echo "$rc" > "$RUNNER_TEMP/make.rc"
+
+      - name: Summary
+        if: always()
+        working-directory: ${{ env.SOURCE_PATH }}
+        run: |
+          out="$RUNNER_TEMP/profile-rows-summary.txt"
+          {
+            echo "make.py exit $(cat "$RUNNER_TEMP/make.rc" 2>/dev/null || echo none)"
+            find -L bazel-testlogs -name test.log -path '*iOSAppUITestSuite*' 2>/dev/null | while read -r f; do
+              grep -E "\[SIMCHECK\]|Test Case .*(passed|failed)|error: -\[|XCTAssert" "$f" | grep -v "UI TREE" | sed -E 's/^.*\[SIMCHECK\] /SIMCHECK /' | cut -c1-300
+            done
+            ls -la "$RUNNER_TEMP"/rec/*.mp4 2>/dev/null | awk '{print "video", $5, $NF}'
+          } > "$out"
+          cat "$out"
+          # On a failure the test logs the app's on-screen element tree (a test-server account's screen, no files).
+          find -L bazel-testlogs -name test.log -path '*iOSAppUITestSuite*' 2>/dev/null | while read -r f; do
+            awk '/\[SIMCHECK\] UI TREE/{n=1} n&&n<=150{print; n++}' "$f"
+          done
+          python3 - "$out" <<'PY'
+          import sys
+          lines = [l.rstrip() for l in open(sys.argv[1]) if l.strip()][:60]
+          print("::notice title=Profile rows recording::" + "%0A".join(l.replace("%", "%25") for l in lines))
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-rows-recording
+          path: |
+            ${{ runner.temp }}/rec/*.mp4
+            ${{ runner.temp }}/profile-rows-summary.txt
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Remove the configuration file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/telegram-configuration.json"
