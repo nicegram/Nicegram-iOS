@@ -53,14 +53,14 @@ jobs:
           PY
           echo 'build --//Telegram:disableProvisioningProfiles' >> ci/nicegram.bazelrc
           set +e
-          timeout 1500 python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$RUNNER_TEMP/bazel-cache" \
+          perl -e 'alarm shift; exec @ARGV' 1500 python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$RUNNER_TEMP/bazel-cache" \
             build --configurationPath "$RUNNER_TEMP/placeholder-configuration.json" \
             --codesigningInformationPath build-system/fake-codesigning \
             --buildNumber 10000 --configuration debug_sim_arm64 \
             --target //Telegram:ShareExtension > "$RUNNER_TEMP/make.log" 2>&1
           rc=$?
           set -e
-          echo "make.py exit $rc (124 = stopped by the 25 min timeout)" | tee "$RUNNER_TEMP/verdict.txt"
+          echo "make.py exit $rc (142 = stopped by the 25 min alarm; macOS runners have no timeout command)" | tee "$RUNNER_TEMP/verdict.txt"
           {
             if grep -q "ExpirationDate" "$RUNNER_TEMP/make.log"; then
               echo "FAIL: expired-profile error still present"
