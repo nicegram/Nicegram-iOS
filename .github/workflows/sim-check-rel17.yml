@@ -148,7 +148,7 @@ jobs:
           set +e
           python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$RUNNER_TEMP/bazel-cache" \
             test --configurationPath "$RUNNER_TEMP/telegram-configuration.json" \
-            --codesigningInformationPath buildbox/fake-codesigning \
+            --codesigningInformationPath build-system/fake-codesigning \
             --target //Telegram:iOSAppUITestSuite --testFilter NicegramProfileRowTapUITests > "$RUNNER_TEMP/make.log" 2>&1
           rc=$?
           set -e
@@ -158,6 +158,8 @@ jobs:
           grep -E "^(ERROR|FAIL)|error:|Executed|INFO: Build completed|PASSED|FAILED|NO STATUS" "$RUNNER_TEMP/make.log" | grep -v "^INFO: From" | sed -E 's#[^ ]*packages/nicegram-assistant-ios[^ :]*#<package>#g' | tail -40
           echo "make.py exit $rc"
           echo "$rc" > "$RUNNER_TEMP/make.rc"
+          # The last lines of make.py go into the public annotation (package paths masked) so a failure is readable.
+          tail -40 "$RUNNER_TEMP/make.log" | sed -E 's#[^ ]*packages/nicegram-assistant-ios[^ :]*#<package>#g' | cut -c1-240 > "$RUNNER_TEMP/make-tail.txt"
 
       - name: Summary
         if: always()
@@ -166,6 +168,10 @@ jobs:
           out="$RUNNER_TEMP/profile-rows-summary.txt"
           {
             echo "make.py exit $(cat "$RUNNER_TEMP/make.rc" 2>/dev/null || echo none)"
+            if [ "$(cat "$RUNNER_TEMP/make.rc" 2>/dev/null)" != "0" ]; then
+              echo "--- make.py tail"
+              cat "$RUNNER_TEMP/make-tail.txt" 2>/dev/null
+            fi
             find -L bazel-testlogs -name test.log -path '*iOSAppUITestSuite*' 2>/dev/null | while read -r f; do
               grep -E "\[SIMCHECK\]|Test Case .*(passed|failed)|error: -\[|XCTAssert" "$f" | grep -v "UI TREE" | sed -E 's/^.*\[SIMCHECK\] /SIMCHECK /' | cut -c1-300
             done
