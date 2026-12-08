@@ -11,6 +11,18 @@
       "idiom": "iphone",
       "scale": "3x",
       "size": "60x60"
+    },
+    {
+      "filename": "PaperPlane-76@2x.png",
+      "idiom": "ipad",
+      "scale": "2x",
+      "size": "76x76"
+    },
+    {
+      "filename": "PaperPlane-83@2x.png",
+      "idiom": "ipad",
+      "scale": "2x",
+      "size": "83.5x83.5"
     }
   ],
   "info": {

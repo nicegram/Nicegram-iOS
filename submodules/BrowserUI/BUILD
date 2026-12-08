@@ -49,6 +49,7 @@ swift_library(
         "//submodules/TelegramUI/Components/ChatControllerInteraction",
         "//submodules/ChatPresentationInterfaceState",
         "//submodules/UrlWhitelist",
+        "//submodules/TextSelectionNode",
         "//submodules/TelegramUI/Components/Chat/ChatHistorySearchContainerNode",
         "//submodules/SearchUI",
         "//submodules/SearchBarNode",

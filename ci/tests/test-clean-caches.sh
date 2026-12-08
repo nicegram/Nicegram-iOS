@@ -48,7 +48,7 @@ echo "test_only_without_a_path_is_refused"
 refuses "--only alone" "--only needs a path" --only
 
 echo "test_only_with_a_relative_path_is_refused"
-refuses "--only relative" "--only needs an absolute path" --only .claude/worktrees/foo
+refuses "--only relative" "--only needs an absolute path" --only .worktrees/foo
 
 echo "test_only_with_the_root_is_refused"
 refuses "--only /" "--only needs an absolute path" --only /

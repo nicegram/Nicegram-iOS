@@ -99,20 +99,57 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
 
     private var unlockedHiddenAccountRecordIdDisposable: Disposable?
     
-    static func getCurrentRecords(basePath: String) -> (records: [AccountRecord<Types.Attribute>], currentId: AccountRecordId?) {
+    /// The records as the app last wrote them, read without opening the database; nil when the
+    /// file cannot be read or decoded. That is an ordinary state for the extensions that call
+    /// this: no account was ever added, or the device was not unlocked since it started (the
+    /// file is protected until then). It used to trap, which crashed the intents extension.
+    static func getCurrentRecords(basePath: String) -> (records: [AccountRecord<Types.Attribute>], currentId: AccountRecordId?)? {
         let atomicStatePath = "\(basePath)/atomic-state"
         do {
             let data = try Data(contentsOf: URL(fileURLWithPath: atomicStatePath))
             let atomicState = try JSONDecoder().decode(AccountManagerAtomicState<Types>.self, from: data)
             return (atomicState.records.sorted(by: { $0.key.int64 < $1.key.int64 }).map({ $1 }), atomicState.currentRecordId)
         } catch let e {
-            postboxLog("decode atomic state error: \(e)")
-            postboxLogSync()
-            preconditionFailure()
+            postboxLog("load atomic state error: \(e)")
+            return nil
         }
     }
+    
+    static func databaseOpenParameters(isTemporary: Bool, isReadOnly: Bool, removeDatabaseOnError: Bool, encryptionParameters: ValueBoxEncryptionParameters?) -> (database: ValueBoxEncryptionParameters?, guardDatabase: ValueBoxEncryptionParameters?, guardRemoveDatabaseOnError: Bool) {
+        guard let encryptionParameters = encryptionParameters else {
+            return (nil, nil, removeDatabaseOnError && !isReadOnly)
+        }
+        let ownsDatabases = !isReadOnly && !isTemporary
+        let parameters = encryptionParameters.withForceEncryptionIfNoSet(encryptionParameters.forceEncryptionIfNoSet && ownsDatabases)
+        return (parameters, parameters, removeDatabaseOnError && ownsDatabases)
+    }
+    
+    func mediaEncryptionKey(canCreate: Bool) -> MediaBoxEncryptionKey? {
+        if let key = self.legacyMetadataTable.getMediaEncryptionKey() {
+            return key
+        }
+        if !canCreate || !MediaBox.encryptsNewMediaByDefault {
+            return nil
+        }
+        var keyBytes = Data(count: 32)
+        keyBytes.withUnsafeMutableBytes { bytes -> Void in
+            arc4random_buf(bytes.baseAddress!, 32)
+        }
+        guard let key = MediaBoxEncryptionKey(id: max(1, arc4random()), key: keyBytes) else {
+            return nil
+        }
+        self.valueBox.begin()
+        self.legacyMetadataTable.setMediaEncryptionKey(key)
+        self.valueBox.commit()
+        guard let stored = self.legacyMetadataTable.getMediaEncryptionKey(), stored == key else {
+            postboxLog("AccountManager: the media encryption key did not persist")
+            return nil
+        }
+        return stored
+    }
+
     // Nicegram DB Changes
-    fileprivate init?(queue: Queue, basePath: String, isTemporary: Bool, isReadOnly: Bool, useCaches: Bool, removeDatabaseOnError: Bool, temporarySessionId: Int64, accessChallenge: AccountManagerAccessChallenge, hiddenAccountManager: HiddenAccountManager) {
+    fileprivate init?(queue: Queue, basePath: String, isTemporary: Bool, isReadOnly: Bool, useCaches: Bool, removeDatabaseOnError: Bool, temporarySessionId: Int64, accessChallenge: AccountManagerAccessChallenge, encryptionParameters: ValueBoxEncryptionParameters? = nil, failGracefully: Bool = false, hiddenAccountManager: HiddenAccountManager) {
         let startTime = CFAbsoluteTimeGetCurrent()
         
         self.queue = queue
@@ -125,17 +162,20 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
         self.canCleanPasscodeMetadata = !isReadOnly && !isTemporary
         self.resolveAccessChallenge = accessChallenge.resolve
         let _ = try? FileManager.default.createDirectory(atPath: basePath, withIntermediateDirectories: true, attributes: nil)
-        guard let guardValueBox = SqliteValueBox(basePath: basePath + "/guard_db", queue: queue, isTemporary: isTemporary, isReadOnly: false, useCaches: useCaches, removeDatabaseOnError: removeDatabaseOnError, encryptionParameters: nil, upgradeProgress: { _ in }) else {
+        let openParameters = AccountManagerImpl<Types>.databaseOpenParameters(isTemporary: isTemporary, isReadOnly: isReadOnly, removeDatabaseOnError: removeDatabaseOnError, encryptionParameters: encryptionParameters)
+        guard let guardValueBox = SqliteValueBox(basePath: basePath + "/guard_db", queue: queue, isTemporary: isTemporary, isReadOnly: false, useCaches: useCaches, removeDatabaseOnError: openParameters.guardRemoveDatabaseOnError, encryptionParameters: openParameters.guardDatabase, upgradeProgress: { _ in }) else {
             postboxLog("Could not open guard value box at \(basePath + "/guard_db")")
             postboxLogSync()
-            preconditionFailure()
+            if !failGracefully {
+                preconditionFailure()
+            }
             return nil
         }
         self.guardValueBox = guardValueBox
         
         var valueBox: SqliteValueBox?
         for i in 0 ..< 3 {
-            if let valueBoxValue = SqliteValueBox(basePath: basePath + "/db", queue: queue, isTemporary: isTemporary, isReadOnly: isReadOnly, useCaches: useCaches, removeDatabaseOnError: removeDatabaseOnError, encryptionParameters: nil, upgradeProgress: { _ in }) {
+            if let valueBoxValue = SqliteValueBox(basePath: basePath + "/db", queue: queue, isTemporary: isTemporary, isReadOnly: isReadOnly, useCaches: useCaches, removeDatabaseOnError: removeDatabaseOnError, encryptionParameters: openParameters.database, upgradeProgress: { _ in }) {
                 valueBox = valueBoxValue
                 break
             } else {
@@ -148,7 +188,10 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
         guard let valueBox = valueBox else {
             postboxLog("Giving up on opening value box at \(basePath + "/db")")
             postboxLogSync()
-            preconditionFailure()
+            if !failGracefully {
+                preconditionFailure()
+            }
+            return nil
         }
         self.valueBox = valueBox
         
@@ -175,7 +218,10 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
                 postboxLog("decode atomic state error: \(e)")
                 postboxLogSync()
                 
-                if removeDatabaseOnError {
+                if failGracefully {
+                    return nil
+                }
+                if removeDatabaseOnError && !isReadOnly {
                     let _ = try? FileManager.default.removeItem(atPath: self.atomicStatePath)
                 }
                 preconditionFailure()
@@ -184,6 +230,9 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
             postboxLog("load atomic state error: \(e)")
             postboxLogSync()
             
+            if failGracefully {
+                return nil
+            }
             if removeDatabaseOnError {
                 var legacyRecordDict: [AccountRecordId: AccountRecord<Types.Attribute>] = [:]
                 for record in self.legacyRecordTable.getRecords() {
@@ -203,7 +252,9 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
             }
         } else if tableAccessChallengeData != .none {
             self.currentAtomicState.accessChallengeData = tableAccessChallengeData
-            self.syncAtomicStateToFile()
+            if !isReadOnly {
+                self.syncAtomicStateToFile()
+            }
         }
         // Nicegram DB Changes, deliverOn(queue): the promise is set on the main thread,
         // and recordsViews and its views may only be touched on this queue
@@ -259,6 +310,11 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
         assert(self.queue.isCurrent())
         // Nicegram DB Changes
         unlockedHiddenAccountRecordIdDisposable?.dispose()
+    }
+
+    fileprivate func releaseMemory() {
+        (self.valueBox as? SqliteValueBox)?.releaseMemory()
+        (self.guardValueBox as? SqliteValueBox)?.releaseMemory()
     }
 
     fileprivate func transactionSync<T>(ignoreDisabled: Bool, _ f: (AccountManagerModifier<Types>) -> T) -> T {
@@ -753,32 +809,90 @@ public final class AccountManager<Types: AccountManagerTypes> {
     // Nicegram DB Changes
     public let hiddenAccountManager: HiddenAccountManager
     
-    public static func getCurrentRecords(basePath: String) -> (records: [AccountRecord<Types.Attribute>], currentId: AccountRecordId?) {
+    /// The app's account records, or nil when they cannot be read (see the implementation).
+    public static func getCurrentRecords(basePath: String) -> (records: [AccountRecord<Types.Attribute>], currentId: AccountRecordId?)? {
         return AccountManagerImpl<Types>.getCurrentRecords(basePath: basePath)
     }
     // Nicegram DB Changes, hiddenAccountManager added, defaulted so upstream's setupAccountManager(...) constructs it unchanged
-    public init(basePath: String, isTemporary: Bool, isReadOnly: Bool, useCaches: Bool, removeDatabaseOnError: Bool, accessChallenge: AccountManagerAccessChallenge, hiddenAccountManager: HiddenAccountManager = HiddenAccountManagerImpl()) {
+    public init(basePath: String, isTemporary: Bool, isReadOnly: Bool, useCaches: Bool, removeDatabaseOnError: Bool, accessChallenge: AccountManagerAccessChallenge, encryptionParameters: ValueBoxEncryptionParameters? = nil, hiddenAccountManager: HiddenAccountManager = HiddenAccountManagerImpl()) {
         self.queue = sharedQueue
         self.basePath = basePath
         var temporarySessionId: Int64 = 0
         arc4random_buf(&temporarySessionId, 8)
         self.temporarySessionId = temporarySessionId
         let queue = self.queue
+        let mediaBox = MediaBox(basePath: basePath + "/media", isMainProcess: removeDatabaseOnError)
+        self.mediaBox = mediaBox
+        let canCreateMediaKey = !isReadOnly && !isTemporary && encryptionParameters != nil
         self.impl = QueueLocalObject(queue: queue, generate: {
             // Nicegram DB Changes
-            if let value = AccountManagerImpl<Types>(queue: queue, basePath: basePath, isTemporary: isTemporary, isReadOnly: isReadOnly, useCaches: useCaches, removeDatabaseOnError: removeDatabaseOnError, temporarySessionId: temporarySessionId, accessChallenge: accessChallenge, hiddenAccountManager: hiddenAccountManager) {
+            if let value = AccountManagerImpl<Types>(queue: queue, basePath: basePath, isTemporary: isTemporary, isReadOnly: isReadOnly, useCaches: useCaches, removeDatabaseOnError: removeDatabaseOnError, temporarySessionId: temporarySessionId, accessChallenge: accessChallenge, encryptionParameters: encryptionParameters, hiddenAccountManager: hiddenAccountManager) {
+                if let key = value.mediaEncryptionKey(canCreate: canCreateMediaKey) {
+                    mediaBox.configureEncryption(key: key)
+                }
                 return value
             } else {
                 postboxLogSync()
                 preconditionFailure()
             }
         })
-        self.mediaBox = MediaBox(basePath: basePath + "/media", isMainProcess: removeDatabaseOnError)
+        if MediaBox.encryptsNewMediaByDefault {
+            queue.sync {
+            }
+        }
         // Nicegram DB Changes
         self.hiddenAccountManager = hiddenAccountManager
         hiddenAccountManager.configureAccountsAccessChallengeData(accountManager: self)
+        //
+    }
+
+    // Nicegram DB Changes, hiddenAccountManager added: the manager keeps the one its impl filters records by
+    private init(basePath: String, queue: Queue, temporarySessionId: Int64, removeDatabaseOnError: Bool, impl: AccountManagerImpl<Types>, mediaEncryptionKey: MediaBoxEncryptionKey?, hiddenAccountManager: HiddenAccountManager) {
+        self.queue = queue
+        self.basePath = basePath
+        self.temporarySessionId = temporarySessionId
+        self.impl = QueueLocalObject(queue: queue, generate: {
+            return impl
+        })
+        self.mediaBox = MediaBox(basePath: basePath + "/media", isMainProcess: removeDatabaseOnError)
+        if let mediaEncryptionKey = mediaEncryptionKey {
+            self.mediaBox.configureEncryption(key: mediaEncryptionKey)
+        }
+        // Nicegram DB Changes
+        self.hiddenAccountManager = hiddenAccountManager
+        hiddenAccountManager.configureAccountsAccessChallengeData(accountManager: self)
+        //
+    }
+
+    public static func openReadOnly(basePath: String, useCaches: Bool, removeDatabaseOnError: Bool, accessChallenge: AccountManagerAccessChallenge, encryptionParameters: ValueBoxEncryptionParameters? = nil) -> AccountManager<Types>? {
+        let queue = sharedQueue
+        var temporarySessionId: Int64 = 0
+        arc4random_buf(&temporarySessionId, 8)
+        var impl: AccountManagerImpl<Types>?
+        var mediaEncryptionKey: MediaBoxEncryptionKey?
+        // Nicegram DB Changes, hiddenAccountManager added, a fresh one so upstream's openReadOnly constructs it unchanged
+        let hiddenAccountManager = HiddenAccountManagerImpl()
+        //
+        queue.sync {
+            // Nicegram DB Changes, hiddenAccountManager added
+            impl = AccountManagerImpl<Types>(queue: queue, basePath: basePath, isTemporary: false, isReadOnly: true, useCaches: useCaches, removeDatabaseOnError: removeDatabaseOnError, temporarySessionId: temporarySessionId, accessChallenge: accessChallenge, encryptionParameters: encryptionParameters, failGracefully: true, hiddenAccountManager: hiddenAccountManager)
+            mediaEncryptionKey = impl?.mediaEncryptionKey(canCreate: false)
+        }
+        guard let impl = impl else {
+            postboxLog("AccountManager: the read-only account manager at \(basePath) is unavailable")
+            return nil
+        }
+        // Nicegram DB Changes, hiddenAccountManager passed through
+        return AccountManager<Types>(basePath: basePath, queue: queue, temporarySessionId: temporarySessionId, removeDatabaseOnError: removeDatabaseOnError, impl: impl, mediaEncryptionKey: mediaEncryptionKey, hiddenAccountManager: hiddenAccountManager)
+        //
     }
     
+    public func releaseMemory() {
+        self.impl.with { impl in
+            impl.releaseMemory()
+        }
+    }
+
     public func transaction<T>(ignoreDisabled: Bool = false, _ f: @escaping (AccountManagerModifier<Types>) -> T) -> Signal<T, NoError> {
         return Signal { subscriber in
             let disposable = MetaDisposable()

@@ -32,14 +32,20 @@ check() { # $1=label  $2=expected  $3=actual
 strip_set="$(sed -n 's/^[[:space:]]*-[[:space:]]*rm -rf \(\.claude .*\)$/\1/p' "$YML" \
   | tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' ' | sed 's/ $//')"
 
-# The guard's ERE, e.g. ^(\.claude|docs/superpowers|docs/tg-merge|docs/changes)/
+# The guard's ERE, e.g. ^(\.claude|\.agents|docs/superpowers|docs/nicegram)/
 guard_ere="$(sed -n "s/.*grep -qE '\(.*\)'.*/\1/p" "$YML" | head -1)"
 guard_set="$(printf '%s' "$guard_ere" \
   | sed -e 's/^\^(//' -e 's/)\/$//' -e 's/\\//g' \
   | tr '|' '\n' | sort | tr '\n' ' ' | sed 's/ $//')"
 
-check "rm -rf lists docs/changes" \
-  "yes" "$(printf '%s' "$strip_set" | grep -qw 'docs/changes' && echo yes || echo no)"
+check "rm -rf lists .claude" \
+  "yes" "$(printf '%s' "$strip_set" | grep -qw '.claude' && echo yes || echo no)"
+check "rm -rf lists .agents" \
+  "yes" "$(printf '%s' "$strip_set" | grep -qw '.agents' && echo yes || echo no)"
+check "rm -rf lists docs/nicegram" \
+  "yes" "$(printf '%s' "$strip_set" | grep -qw 'docs/nicegram' && echo yes || echo no)"
+check "rm -rf lists docs/superpowers" \
+  "yes" "$(printf '%s' "$strip_set" | grep -qw 'docs/superpowers' && echo yes || echo no)"
 
 check "guard and rm -rf describe the same set" "$strip_set" "$guard_set"
 
@@ -54,8 +60,10 @@ check "no docs/qa reference survives anywhere in the yml" \
 
 # The guard must actually match a change record, and must not match a source file.
 matches() { printf '%s\n' "$2" | grep -qE "$1" && echo yes || echo no; }
-check "guard matches a change record"   "yes" "$(matches "$guard_ere" 'docs/changes/2026-08-31-x.md')"
+check "guard matches a change record"   "yes" "$(matches "$guard_ere" 'docs/nicegram/changes/2026-08-31-x.md')"
 check "guard matches a superpowers doc" "yes" "$(matches "$guard_ere" 'docs/superpowers/specs/x.md')"
+check "guard matches an agent skill"    "yes" "$(matches "$guard_ere" '.agents/skills/tg-merge/SKILL.md')"
+check "guard matches a fork convention" "yes" "$(matches "$guard_ere" 'docs/nicegram/conventions/x.md')"
 check "guard ignores a kept doc"        "no"  "$(matches "$guard_ere" 'docs/ui-testing.md')"
 check "guard ignores source"            "no"  "$(matches "$guard_ere" 'submodules/Display/Source/ListView.swift')"
 

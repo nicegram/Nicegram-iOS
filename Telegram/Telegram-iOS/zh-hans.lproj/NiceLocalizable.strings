@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "标签";
 "NiceFeatures.Tabs.ShowCalls" = "显示通话选项卡";
 "NiceFeatures.Tabs.ShowContacts" = "显示<联系人>标签";
+"NiceFeatures.Tabs.ShowNews" = "显示 News 标签页";
+"NiceFeatures.Tabs.HideContacts" = "隐藏联系人标签页";
+"NiceFeatures.Tabs.HideNews" = "隐藏 News 标签页";
+"NiceFeatures.Tabs.HideToast" = "可在“设置 → Nicegram → 标签页”中重新显示该标签页";
 "NiceFeatures.ChatScreen.Header" = "对话界面";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "动态贴纸";
 "NiceFeatures.useBackCam" = "使用后置摄像头(圆形视频)";

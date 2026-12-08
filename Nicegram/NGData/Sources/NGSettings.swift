@@ -85,6 +85,10 @@ public struct NGSettings {
     
     @NGStorage(key: "showContactsTab", defaultValue: true)
     public static var showContactsTab: Bool
+
+    /// Applies only when the server's gate (`isNewsFeedEnabled`) offers News to the account; the tab toggles are independent.
+    @NGStorage(key: "showNewsTab", defaultValue: true)
+    public static var showNewsTab: Bool
     
     @NGStorage(key: "showGmodIcon", defaultValue: true)
     public static var showGmodIcon: Bool

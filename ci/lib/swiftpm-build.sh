@@ -54,7 +54,7 @@ ng_swiftpm_build_path() {
 # Deliberately beside the checkout, not inside it: outside this bazel
 # workspace, and on the same filesystem so eviction is a rename rather than a
 # 10 GB copy. Dot-prefixed because for a worktree this lands in
-# .claude/worktrees/, next to the worktrees themselves.
+# .worktrees/, next to the worktrees themselves.
 ng_swiftpm_scratch_path() {
   printf '%s/.swiftpm-scratch/%s' \
     "$(dirname "$SOURCE_PATH")" "$(basename "$SOURCE_PATH")"

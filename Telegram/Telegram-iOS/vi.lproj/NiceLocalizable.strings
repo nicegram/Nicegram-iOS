@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "THẺ";
 "NiceFeatures.Tabs.ShowCalls" = "Hiển Thị Tab Cuộc Gọi";
 "NiceFeatures.Tabs.ShowContacts" = "Hiển thị Thẻ Danh bạ";
+"NiceFeatures.Tabs.ShowNews" = "Hiện tab News";
+"NiceFeatures.Tabs.HideContacts" = "Ẩn tab Danh bạ";
+"NiceFeatures.Tabs.HideNews" = "Ẩn tab News";
+"NiceFeatures.Tabs.HideToast" = "Bạn có thể bật lại tab trong Cài đặt → Nicegram → Tab";
 "NiceFeatures.ChatScreen.Header" = "MÀN HÌNH CHAT";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Nhãn dán Động";
 "NiceFeatures.useBackCam" = "Sử dụng camera sau (Video Tròn)";

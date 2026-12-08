@@ -150,7 +150,7 @@ if [ -n "$not_at_pin" ]; then
   fi
   echo "" >&2
   echo "Fix access/network for the path(s) above, then re-run the build --" >&2
-  echo "or run the manual loop in NICEGRAM-AGENTS.md (\"Starting a feature\")." >&2
+  echo "or run the manual loop in docs/nicegram/procedures/starting-a-feature.md." >&2
   exit 1
 fi
 

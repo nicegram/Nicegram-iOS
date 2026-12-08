@@ -2,8 +2,9 @@
 
 <!-- Nicegram: the pointer and the dataroom block below are the fork's. On an upstream merge keep them
      right under this heading, above upstream's own text; only the dataroom's adopt.py edits the block. -->
-This is Nicegram, a fork of Telegram-iOS. Read `NICEGRAM-AGENTS.md` (the fork's rules) and `CLAUDE.md` (the
-upstream project guide) before changing anything.
+This is Nicegram, a fork of Telegram-iOS. The fork's rules are `NICEGRAM-AGENTS.md`: a harness that loads it
+from config already has it in context, and any other agent reads it before changing anything. For building,
+testing and the feature workflow it outranks the upstream text below.
 
 <!-- BEGIN nicegram-dataroom-protocol v1 -->
 ## Nicegram dataroom: before and after every task
@@ -148,3 +149,40 @@ crop and raise `--tile-width` until the motion being judged is visible.
 Report findings with their evidence, by frame: "#23–#31 (t=0.512–0.645): the list stays at rest while the buttons
 overshoot 9 pt" names something another agent or the user can open and check. A claim about an animation without frame
 references has not been verified.
+
+## Animated text: anchor it, never animate its size
+
+A text view draws its contents once, at its size. Animating its bounds (`transition.setFrame` or `setBounds` under an
+animated transition, or being a child of `VStack` / `HStack`) scales those contents from the old size to the new one.
+A text that changes in an animated update ("32,6 MB" → "0 B / 32,6 MB") is then drawn squeezed or stretched for the
+animation's first frames: the new text in the old width, widening as the bounds animate. Give the size at once and
+animate only the position, about the corner the text is pinned to:
+
+```swift
+if view.superview == nil {
+    view.layer.anchorPoint = CGPoint()  // the corner the text is pinned to: here its top-left
+    self.addSubview(view)
+    view.bounds = CGRect(origin: CGPoint(), size: frame.size)
+    view.layer.position = frame.origin  // the first placement is not animated either
+} else {
+    view.bounds = CGRect(origin: CGPoint(), size: frame.size)  // at once, never animated
+    transition.setPosition(view: view, position: frame.origin)  // only the layout's real movement animates
+}
+```
+
+- **Anchor at the edge the text is aligned to**, and position by that point:
+  - left-aligned text: `(0, 0)` at `frame.origin`;
+  - right-aligned text (an amount at a row's end): `(1, 0)` at `(frame.maxX, frame.minY)`;
+  - centred text: `(0.5, 0.5)` at the frame's centre.
+
+  The new size then grows away from the pinned edge at once.
+- **In a `CombinedComponent` body, `.anchorPoint(_:)` on a child does this.** Given an anchor point,
+  `ComponentTransition.Update.default` (`ComponentFlow/Source/Base/ChildComponentTransitions.swift`) sets the bounds at
+  once and animates the position, which `.position(_:)` must then give as the anchor's point.
+  - **`VStack` and `HStack` set no anchor point**, so they animate their children's bounds. Don't put a text whose
+    size changes in animated updates into one: lay it out yourself.
+  - Examples: `ListSwitchItemComponent`, `LinkListItemComponent`, `SpeechToTextLanguageTitleComponent`.
+- **A text that should change smoothly** (one value turning into another) crossfades two views: never scale one.
+- **Verify from the frames** (above). Crop to the text and raise `--tile-width` until its glyphs are readable. The
+  defect is the first frames after the change: the text is narrower or wider than at rest, its letters squeezed or
+  spread.

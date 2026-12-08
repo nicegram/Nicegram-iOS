@@ -42,3 +42,9 @@
 	path = packages/nicegram-assistant-ios
 	url = git@ssh.bitbucket.org:mobyrix/nicegram-assistant-ios.git
 	branch = develop
+[submodule "third-party/tinyasr/tinyasr"]
+	path = third-party/tinyasr/tinyasr
+	url = https://github.com/dkaraush/tinyasr.git
+[submodule "third-party/tinylid/tinylid"]
+	path = third-party/tinylid/tinylid
+	url = https://github.com/dkaraush/tinylid.git

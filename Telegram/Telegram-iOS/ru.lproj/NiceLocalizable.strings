@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "ВКЛАДКИ";
 "NiceFeatures.Tabs.ShowCalls" = "Показать вкладку «Звонки»";
 "NiceFeatures.Tabs.ShowContacts" = "Вкладка «Контакты»";
+"NiceFeatures.Tabs.ShowNews" = "Вкладка «News»";
+"NiceFeatures.Tabs.HideContacts" = "Скрыть вкладку «Контакты»";
+"NiceFeatures.Tabs.HideNews" = "Скрыть вкладку «News»";
+"NiceFeatures.Tabs.HideToast" = "Включить вкладку снова можно в Настройки → Nicegram → Вкладки";
 "NiceFeatures.ChatScreen.Header" = "ЧАТ";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Анимированные Стикеры";
 "NiceFeatures.useBackCam" = "Задняя камера (Видеосообщения)";
