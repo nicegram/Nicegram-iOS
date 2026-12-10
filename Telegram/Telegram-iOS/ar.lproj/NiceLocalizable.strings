@@ -19,6 +19,10 @@
 "NiceFeatures.Tabs.Header" = "تبويبات";
 "NiceFeatures.Tabs.ShowCalls" = "عرض علامة تبويب المكالمات";
 "NiceFeatures.Tabs.ShowContacts" = "إظهار تبويب جهات الاتصال";
+"NiceFeatures.Tabs.ShowNews" = "إظهار تبويب News";
+"NiceFeatures.Tabs.HideContacts" = "إخفاء تبويب جهات الاتصال";
+"NiceFeatures.Tabs.HideNews" = "إخفاء تبويب News";
+"NiceFeatures.Tabs.HideToast" = "يمكنك إعادة إظهار التبويب من الإعدادات → Nicegram → التبويبات";
 "NiceFeatures.ChatScreen.Header" = "شاشة الدردشة";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "الملصقات المتحركة";
 "NiceFeatures.useBackCam" = "استخدام الكاميرا الخلفية (فيديوهات دائرية)";

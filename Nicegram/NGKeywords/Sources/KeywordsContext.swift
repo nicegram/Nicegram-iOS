@@ -253,7 +253,7 @@ private class UpdateMessageService: NSObject, NetworkEngineUpdateSink {
         self.peerId = peerId
     }
     
-    func networkSessionDidReset() {
+    func networkSessionDidReset(valid: NetworkSessionResetValidRequests) {
     }
     
     func networkSessionDidReceive(message: Any) {

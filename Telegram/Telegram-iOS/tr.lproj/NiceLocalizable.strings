@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "SEKMELER";
 "NiceFeatures.Tabs.ShowCalls" = "Arama Sekmesini Göster";
 "NiceFeatures.Tabs.ShowContacts" = "Kişiler Sekmesini Göster";
+"NiceFeatures.Tabs.ShowNews" = "News Sekmesini Göster";
+"NiceFeatures.Tabs.HideContacts" = "Kişiler Sekmesini Gizle";
+"NiceFeatures.Tabs.HideNews" = "News Sekmesini Gizle";
+"NiceFeatures.Tabs.HideToast" = "Sekmeyi Ayarlar → Nicegram → Sekmeler yolundan yeniden açabilirsiniz";
 "NiceFeatures.ChatScreen.Header" = "SOHBET EKRANI";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Animasyonlu Çıkartmalar";
 "NiceFeatures.useBackCam" = "Arka kamerayı kullan (Yuvarlak Videolar)";

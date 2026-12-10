@@ -8,6 +8,9 @@ import TelegramPresentationData
 import ItemListUI
 import PresentationDataUtils
 import AccountContext
+// Nicegram Tabs
+import NGUI
+//
 import AlertUI
 import AppBundle
 import LocalizedPeerData
@@ -373,8 +376,10 @@ public final class CallListController: TelegramBaseController {
                     TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
                 )
                 |> deliverOnMainQueue).startStandalone(next: { peer in
-                    if let strongSelf = self, let peer = peer, let controller = strongSelf.context.sharedContext.makePeerInfoController(context: strongSelf.context, updatedPresentationData: nil, peer: peer, mode: .calls(messages: messages), avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                        (strongSelf.navigationController as? NavigationController)?.pushViewController(controller)
+                    if let strongSelf = self, let peer = peer {
+                        strongSelf.context.sharedContext.pushPeerInfoController(context: strongSelf.context, peer: peer, mode: .calls(messages: messages), source: strongSelf, push: { [weak strongSelf] controller in
+                            (strongSelf?.navigationController as? NavigationController)?.pushViewController(controller)
+                        })
                     }
                 })
             }
@@ -842,9 +847,9 @@ public final class CallListController: TelegramBaseController {
                 guard let self else {
                     return
                 }
-                let _ = updateCallListSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
-                    $0.withUpdatedShowTab(false)
-                }).start()
+                // Nicegram Tabs: the shared helper does upstream's showTab write and adds the toast
+                nicegramHideTab(.calls, context: self.context)
+                //
             })
         })))
         

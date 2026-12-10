@@ -1,46 +1,46 @@
 {
   "owner": "REL-17 (flag list); seeded by REL-02 on 2026-11-27 with the KD-01 blocks it knows; real keys added by REL-17 on 2026-12-01 (wave 6)",
-  "note": "Keys are the review table's proposed flag keys (product workspace docs/specs/2026-11-26-ios-release/rel-02/review-table.md); each implementing subtask replaces its key with the real Remote Config key before its flag can go on. The release lane fails when any listed key is on in the baked defaults (ci/fastlane/review_lane_check.rb). Status 'implemented' = the key is read by the package at rel/rel-17-integration with a compiled default of false; 'declared' = named in the owner's status, read path not yet in code; 'proposed' = review-table name awaiting the real key.",
+  "note": "Keys are the review table's proposed flag keys (product workspace docs/specs/2026-11-26-ios-release/rel-02/review-table.md); each implementing subtask replaces its key with the real Remote Config key before its flag can go on. The release lane fails when any listed key is on in the baked defaults (ci/fastlane/review_lane_check.rb). Status 'implemented' = the key is read by the package at rel/rel-17-integration with a compiled default of false; 'declared' = named in the owner's status, read path not yet in code; 'proposed' = review-table name awaiting the real key. reviewValue (REL-17 2.7.0 (740), the owner's rule of 06.12.2026): every key is 'off' in review: the build shows only what 2.6.9 showed (old onboarding v3, old subscription screens), enforced in the package by ReviewSurface.reviewHiddenFeatureKeys and ReviewPolicy.allows(.newFeature(key)) in every flag reader; outside review (released) each key's own flag decides.",
   "flags": [
     {
       "key": "assistantTab",
       "bakedDefault": false,
-      "reviewValue": "on",
+      "reviewValue": "off",
       "owner": "REL-10",
       "status": "proposed"
     },
     {
       "key": "profileScreen",
       "bakedDefault": false,
-      "reviewValue": "on",
+      "reviewValue": "off",
       "owner": "REL-10",
       "status": "proposed"
     },
     {
       "key": "assistantSettings",
       "bakedDefault": false,
-      "reviewValue": "on",
+      "reviewValue": "off",
       "owner": "REL-10",
       "status": "proposed"
     },
     {
       "key": "assistantTools",
       "bakedDefault": false,
-      "reviewValue": "on",
+      "reviewValue": "off",
       "owner": "REL-11",
       "status": "proposed"
     },
     {
       "key": "personalTokens",
       "bakedDefault": false,
-      "reviewValue": "on",
+      "reviewValue": "off",
       "owner": "REL-12",
       "status": "proposed"
     },
     {
       "key": "assistantMemory",
       "bakedDefault": false,
-      "reviewValue": "on",
+      "reviewValue": "off",
       "owner": "REL-12",
       "status": "implemented",
       "source": "FeatAssistantMemory/MemoryScreen.swift"
@@ -48,14 +48,14 @@
     {
       "key": "assistantVoice",
       "bakedDefault": false,
-      "reviewValue": "on",
+      "reviewValue": "off",
       "owner": "REL-13",
       "status": "proposed"
     },
     {
       "key": "assistantAgents",
       "bakedDefault": false,
-      "reviewValue": "review-safe only",
+      "reviewValue": "off",
       "owner": "REL-12",
       "status": "implemented",
       "source": "FeatAssistantAgents/AgentsViews.swift"
@@ -63,35 +63,35 @@
     {
       "key": "businessAgent",
       "bakedDefault": false,
-      "reviewValue": "hidden",
+      "reviewValue": "off",
       "owner": "REL-12",
       "status": "proposed"
     },
     {
       "key": "instagramPromo",
       "bakedDefault": false,
-      "reviewValue": "hidden",
+      "reviewValue": "off",
       "owner": "REL-12",
       "status": "proposed"
     },
     {
       "key": "assistantCredits",
       "bakedDefault": false,
-      "reviewValue": "on, IAP only",
+      "reviewValue": "off",
       "owner": "REL-13",
       "status": "proposed"
     },
     {
       "key": "onboardingV4AccountChoice",
       "bakedDefault": false,
-      "reviewValue": "hidden",
+      "reviewValue": "off",
       "owner": "REL-14",
       "status": "proposed"
     },
     {
       "key": "paidAccountRecovery",
       "bakedDefault": false,
-      "reviewValue": "hidden",
+      "reviewValue": "off",
       "owner": "REL-03",
       "status": "proposed"
     },
@@ -190,6 +190,14 @@
       "owner": "REL-14",
       "status": "implemented",
       "source": "FeatOnboarding/Core/Sources/Domain/V4/OnboardingV4Config.swift (JSON; sub-flags default false)"
+    },
+    {
+      "key": "onboardingVariant",
+      "bakedDefault": false,
+      "reviewValue": "off",
+      "owner": "REL-14",
+      "status": "implemented",
+      "source": "FeatOnboarding/Core/Sources/Domain/UseCases/GetOnboardingVariantUseCase.swift (JSON {\"variant\": \"v2|v3|v4\"}; in review always v3)"
     }
   ]
 }

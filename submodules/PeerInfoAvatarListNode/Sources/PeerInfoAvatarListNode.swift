@@ -898,7 +898,7 @@ public final class PeerInfoAvatarListContainerNode: ASDisplayNode {
     private var loadingStripNode: PeerInfoAvatarListLoadingStripNode
     private let activeStripImage: UIImage
     private var appliedStripNodeCurrentIndex: Int?
-    var currentIndex: Int = 0
+    public internal(set) var currentIndex: Int = 0
     // Nicegram SaveAvatar
     private var currentItem: PeerInfoAvatarListItem? {
         return items.indices.contains(currentIndex) ? items[currentIndex] : nil
@@ -1178,7 +1178,7 @@ public final class PeerInfoAvatarListContainerNode: ASDisplayNode {
                 forceTheme = defaultDarkColorPresentationTheme
             }
             
-            let shareController = self.context.sharedContext.makeShareController(context: self.context, params: ShareControllerParams(subject: subject, preferredAction: .saveToCameraRoll, forceTheme: forceTheme, actionCompleted: { [weak self] in
+            let shareController = self.context.sharedContext.makeShareScreen(context: self.context, params: ShareControllerParams(subject: subject, preferredAction: .saveToCameraRoll, forceTheme: forceTheme, actionCompleted: { [weak self] in
                 if let self = self, let actionCompletionText = actionCompletionText {
                     self.presentController?(UndoOverlayController(presentationData: presentationData, content: .mediaSaved(text: actionCompletionText), elevatedLayout: true, animateInAsReplacement: false, action: { _ in return true }))
                 }

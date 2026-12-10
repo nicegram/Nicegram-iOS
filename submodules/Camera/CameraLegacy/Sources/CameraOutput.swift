@@ -160,13 +160,8 @@ final class CameraOutput: NSObject {
     
     private func resetHighResolutionPhoto(device: CameraDevice) {
         self.hasHighResolutionPhoto = false
-        // Nicegram CameraPhotoDimensionsCrash
-        guard self.isPhotoOutputConnectedToVideo else {
-            return
-        }
-        //
         if #available(iOS 16.0, *) {
-            guard let format = device.videoDevice?.activeFormat else {
+            guard self.photoOutput.connection(with: .video) != nil, let format = device.videoDevice?.activeFormat else {
                 return
             }
             let videoDimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
@@ -184,11 +179,15 @@ final class CameraOutput: NSObject {
     }
     
     private func configureHighResolutionPhoto(session: CameraSession, device: CameraDevice) {
-        guard session.session.outputs.contains(where: { $0 === self.photoOutput }) else {
+        guard session.session.outputs.contains(where: { $0 === self.photoOutput }), self.photoOutput.connection(with: .video) != nil else {
             return
         }
-        // Nicegram CameraPhotoDimensionsCrash
-        guard self.isPhotoOutputConnectedToVideo else {
+        // Nicegram CameraPreviewFreeze
+        // On a format without High Photo Quality (every iPhone before XS) a photo above the stream's size stopped
+        // the capture on an iPhone 8 Plus with iOS 16.7: the preview showed one frame and stayed still until the
+        // capture mode changed. Such a photo keeps the stream's size, as it does in video mode.
+        if device.videoDevice?.activeFormat.isHighPhotoQualitySupported == false {
+            self.resetHighResolutionPhoto(device: device)
             return
         }
         //
@@ -208,15 +207,6 @@ final class CameraOutput: NSObject {
         }
     }
         
-    // Nicegram CameraPhotoDimensionsCrash
-    // AVCapturePhotoOutput throws NSInvalidArgumentException on maxPhotoDimensions (and the
-    // high-resolution flag) while no video connection feeds it: camera access denied, so
-    // no input was added, or a multicam session that refused the photo connection.
-    private var isPhotoOutputConnectedToVideo: Bool {
-        return self.photoOutput.connection(with: .video) != nil
-    }
-    //
-    
     func invalidate(for session: CameraSession, switchAudio: Bool = true) {
         if #available(iOS 13.0, *) {
             if let previewConnection = self.previewConnection {

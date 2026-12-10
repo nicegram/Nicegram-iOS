@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "PESTAÑAS";
 "NiceFeatures.Tabs.ShowCalls" = "Mostrar Pestaña De Llamadas";
 "NiceFeatures.Tabs.ShowContacts" = "Mostrar pestaña de Contactos";
+"NiceFeatures.Tabs.ShowNews" = "Mostrar pestaña News";
+"NiceFeatures.Tabs.HideContacts" = "Ocultar pestaña Contactos";
+"NiceFeatures.Tabs.HideNews" = "Ocultar pestaña News";
+"NiceFeatures.Tabs.HideToast" = "Puedes volver a mostrar la pestaña en Ajustes → Nicegram → Pestañas";
 "NiceFeatures.ChatScreen.Header" = "PANTALLA DE CHAT";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Stickers animados";
 "NiceFeatures.useBackCam" = "Usar cámara trasera (Videomensajes)";

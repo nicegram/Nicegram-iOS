@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "ABAS";
 "NiceFeatures.Tabs.ShowCalls" = "Mostrar Aba De Chamadas";
 "NiceFeatures.Tabs.ShowContacts" = "Mostrar Aba dos Contatos";
+"NiceFeatures.Tabs.ShowNews" = "Mostrar aba News";
+"NiceFeatures.Tabs.HideContacts" = "Ocultar aba Contatos";
+"NiceFeatures.Tabs.HideNews" = "Ocultar aba News";
+"NiceFeatures.Tabs.HideToast" = "Você pode reexibir a aba em Ajustes → Nicegram → Abas";
 "NiceFeatures.ChatScreen.Header" = "TELA DO CHAT";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Stickers Animados";
 "NiceFeatures.useBackCam" = "Usar a câmera traseira (vídeo mensagens)";

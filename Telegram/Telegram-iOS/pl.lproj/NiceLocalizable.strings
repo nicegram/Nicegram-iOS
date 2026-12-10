@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "ZAKŁADKI";
 "NiceFeatures.Tabs.ShowCalls" = "Pokaż Kartę Połączeń";
 "NiceFeatures.Tabs.ShowContacts" = "Pokaż zakładkę kontakty";
+"NiceFeatures.Tabs.ShowNews" = "Pokaż kartę News";
+"NiceFeatures.Tabs.HideContacts" = "Ukryj kartę Kontakty";
+"NiceFeatures.Tabs.HideNews" = "Ukryj kartę News";
+"NiceFeatures.Tabs.HideToast" = "Kartę można przywrócić w Ustawienia → Nicegram → Karty";
 "NiceFeatures.ChatScreen.Header" = "Ekran czatu";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Animowane naklejki";
 "NiceFeatures.useBackCam" = "Użyj tylnej kamery (okrągłe wideo)";

@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "탭";
 "NiceFeatures.Tabs.ShowCalls" = "통화 탭 표시";
 "NiceFeatures.Tabs.ShowContacts" = "연락처 탭 보이기";
+"NiceFeatures.Tabs.ShowNews" = "News 탭 표시";
+"NiceFeatures.Tabs.HideContacts" = "연락처 탭 숨기기";
+"NiceFeatures.Tabs.HideNews" = "News 탭 숨기기";
+"NiceFeatures.Tabs.HideToast" = "설정 → Nicegram → 탭에서 탭을 다시 표시할 수 있습니다";
 "NiceFeatures.ChatScreen.Header" = "채팅 화면";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "움직이는 스티커";
 "NiceFeatures.useBackCam" = "후면 카메라 사용 (라운드 비디오)";

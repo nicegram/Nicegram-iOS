@@ -215,6 +215,7 @@ final class VideoRecorder {
     private let statistics: VideoRecordingStatistics
     private let url: URL
     private let hasAudio: Bool
+    private let log: ((String) -> Void)?
     private let durationUpdated: (Double) -> Void
     private let transitionImageUpdated: (UIImage?) -> Void
     private let runtimeFailure: (CameraRecordingError) -> Void
@@ -226,6 +227,10 @@ final class VideoRecorder {
     private var videoAdaptor: AVAssetWriterInputPixelBufferAdaptor?
     private var audioInput: AVAssetWriterInput?
     private var audioFormatDescription: CMFormatDescription?
+    // Nicegram RoundVideoAudioFormatRetry
+    private var audioFormatCandidates: [CameraAudioWriterFormat?] = []
+    private var audioInputCandidateIndex: Int?
+    //
 
     private var pendingFirstVideoFrame: PendingVideoFrame?
     private var pendingAudioBuffers: [PendingAudioSample] = []
@@ -271,6 +276,7 @@ final class VideoRecorder {
         self.statistics = VideoRecordingStatistics(mode: mode, usesMultiCam: usesMultiCam, log: log)
         self.url = url
         self.hasAudio = hasAudio
+        self.log = log
         self.activePosition = initialPosition
         self.durationUpdated = durationUpdated
         self.transitionImageUpdated = transitionImageUpdated
@@ -671,36 +677,73 @@ final class VideoRecorder {
             return
         }
 
-        var audioSettings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVEncoderBitRateKey: 64_000
-        ]
-        if let streamDescription = CMAudioFormatDescriptionGetStreamBasicDescription(formatDescription) {
-            audioSettings[AVSampleRateKey] = streamDescription.pointee.mSampleRate
-            audioSettings[AVNumberOfChannelsKey] = streamDescription.pointee.mChannelsPerFrame
-        }
-
+        let streamDescription = CMAudioFormatDescriptionGetStreamBasicDescription(formatDescription)?.pointee
         var channelLayoutSize = 0
-        if let channelLayout = CMAudioFormatDescriptionGetChannelLayout(formatDescription, sizeOut: &channelLayoutSize), channelLayoutSize > 0 {
-            audioSettings[AVChannelLayoutKey] = Data(bytes: channelLayout, count: channelLayoutSize)
+        let channelLayout = CMAudioFormatDescriptionGetChannelLayout(formatDescription, sizeOut: &channelLayoutSize)
+        let inputDescription: String
+        let candidates: [CameraAudioWriterFormat?]
+        if let streamDescription {
+            inputDescription = "\(Int(streamDescription.mSampleRate)) Hz, \(streamDescription.mChannelsPerFrame) ch, \(streamDescription.mBitsPerChannel) bit, layout tag \(channelLayout.map { String($0.pointee.mChannelLayoutTag) } ?? "none")"
+            candidates = CameraAudioWriterFormat(inputSampleRate: streamDescription.mSampleRate, inputChannelCount: Int(streamDescription.mChannelsPerFrame)).candidates
+        } else {
+            // No stream description: the encoder picks the format from the source, as before, then the fallback.
+            inputDescription = "no stream description"
+            candidates = [nil, CameraAudioWriterFormat.fallback]
         }
 
-        guard assetWriter.canApply(outputSettings: audioSettings, forMediaType: .audio) else {
-            self.fail(.audioInitializationError)
+        // Nicegram RoundVideoAudioFormatRetry
+        self.audioFormatCandidates = candidates
+
+        var rejected: [String] = []
+        // Nicegram RoundVideoAudioFormatRetry, the loop resumes after the candidate the writer refused
+        for (index, format) in candidates.enumerated() where index > (self.audioInputCandidateIndex ?? -1) {
+            var audioSettings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVEncoderBitRateKey: 64_000
+            ]
+            if let format {
+                audioSettings[AVSampleRateKey] = format.sampleRate
+                audioSettings[AVNumberOfChannelsKey] = format.channelCount
+            }
+            if format?.isInputFormat ?? true {
+                if let channelLayout, channelLayoutSize > 0 {
+                    audioSettings[AVChannelLayoutKey] = Data(bytes: channelLayout, count: channelLayoutSize)
+                }
+            } else if let format {
+                var layout = AudioChannelLayout()
+                layout.mChannelLayoutTag = format.channelCount == 1 ? kAudioChannelLayoutTag_Mono : kAudioChannelLayoutTag_Stereo
+                audioSettings[AVChannelLayoutKey] = Data(bytes: &layout, count: MemoryLayout<AudioChannelLayout>.size)
+            }
+            let formatName = format?.logDescription ?? "the encoder's choice"
+
+            guard assetWriter.canApply(outputSettings: audioSettings, forMediaType: .audio) else {
+                rejected.append("\(formatName): settings not applicable")
+                continue
+            }
+            let audioInput = AVAssetWriterInput(
+                mediaType: .audio,
+                outputSettings: audioSettings,
+                sourceFormatHint: formatDescription
+            )
+            audioInput.expectsMediaDataInRealTime = true
+            guard assetWriter.canAdd(audioInput) else {
+                rejected.append("\(formatName): input not addable")
+                continue
+            }
+            assetWriter.add(audioInput)
+            self.audioInput = audioInput
+            // Nicegram RoundVideoAudioFormatRetry
+            self.audioInputCandidateIndex = index
+            if rejected.isEmpty && (format?.isInputFormat ?? true) {
+                self.log?("audio track: microphone \(inputDescription), written as \(formatName)")
+            } else {
+                self.log?("audio track: microphone \(inputDescription), written as \(formatName), rejected [\(rejected.joined(separator: "; "))], \(CameraAudioRoute.current.description)")
+            }
             return
         }
-        let audioInput = AVAssetWriterInput(
-            mediaType: .audio,
-            outputSettings: audioSettings,
-            sourceFormatHint: formatDescription
-        )
-        audioInput.expectsMediaDataInRealTime = true
-        guard assetWriter.canAdd(audioInput) else {
-            self.fail(.audioInitializationError)
-            return
-        }
-        assetWriter.add(audioInput)
-        self.audioInput = audioInput
+
+        self.log?("no audio track for microphone \(inputDescription), rejected [\(rejected.joined(separator: "; "))], \(CameraAudioRoute.current.description)")
+        self.fail(.audioInitializationError)
     }
 
     private func tryStartWriting() {
@@ -712,6 +755,12 @@ final class VideoRecorder {
         }
 
         guard assetWriter.startWriting() else {
+            // Nicegram RoundVideoAudioFormatRetry
+            if self.retryWithNextAudioFormat() {
+                return
+            }
+            //
+            self.log?("writer did not start: \(assetWriter.error.map { String(describing: $0) } ?? "no error")")
             self.fail()
             return
         }
@@ -872,6 +921,7 @@ final class VideoRecorder {
                 continue
             }
             guard audioInput.append(sample.sampleBuffer) else {
+                self.log?("audio sample not appended: \(self.assetWriter?.error.map { String(describing: $0) } ?? "no error")")
                 self.fail(.audioInitializationError)
                 return
             }
@@ -1059,3 +1109,33 @@ final class VideoRecorder {
         }
     }
 }
+
+// Nicegram RoundVideoAudioFormatRetry
+private extension VideoRecorder {
+    /// `canApply` and `canAdd` take settings the encoder refuses only at `startWriting()` (a Bluetooth headset's
+    /// 16 kHz microphone at 64 kbps), which the candidate loop never sees. An input cannot leave a writer, so the
+    /// next candidate gets a new one; nothing is appended before a writer starts.
+    func retryWithNextAudioFormat() -> Bool {
+        guard let firstVideoFrame = self.pendingFirstVideoFrame,
+              let refusedIndex = self.audioInputCandidateIndex,
+              refusedIndex + 1 < self.audioFormatCandidates.count else {
+            return false
+        }
+
+        let refusedFormat = self.audioFormatCandidates[refusedIndex]
+        self.log?("writer did not start with \(refusedFormat?.logDescription ?? "the encoder's choice"): \(self.assetWriter?.error.map { String(describing: $0) } ?? "no error"); trying the next audio format")
+
+        self.assetWriter?.cancelWriting()
+        self.assetWriter = nil
+        self.videoInput = nil
+        self.videoAdaptor = nil
+        self.audioInput = nil
+
+        self.prepareWriterIfNeeded(firstVideoFrame: firstVideoFrame)
+
+        self.tryStartWriting()
+
+        return true
+    }
+}
+//

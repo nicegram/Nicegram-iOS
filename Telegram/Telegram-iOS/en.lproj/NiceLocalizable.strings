@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "TABS";
 "NiceFeatures.Tabs.ShowCalls" = "Show Calls Tab";
 "NiceFeatures.Tabs.ShowContacts" = "Show Contacts Tab";
+"NiceFeatures.Tabs.ShowNews" = "Show News Tab";
+"NiceFeatures.Tabs.HideContacts" = "Hide Contacts Tab";
+"NiceFeatures.Tabs.HideNews" = "Hide News Tab";
+"NiceFeatures.Tabs.HideToast" = "You can re-enable the tab in Settings → Nicegram → Tabs";
 "NiceFeatures.ChatScreen.Header" = "CHAT SCREEN";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Animated Stickers";
 "NiceFeatures.useBackCam" = "Use Rear camera (Round Videos)";

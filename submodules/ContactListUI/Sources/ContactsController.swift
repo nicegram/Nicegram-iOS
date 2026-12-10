@@ -9,6 +9,11 @@ import TelegramUIPreferences
 import DeviceAccess
 import AccountContext
 import AlertUI
+import AlertComponent
+// Nicegram Tabs
+import NGUI
+import NGStrings
+//
 import PresentationDataUtils
 import TelegramPermissions
 import TelegramNotices
@@ -40,66 +45,9 @@ private final class HeaderContextReferenceContentSource: ContextReferenceContent
     }
 }
 
-private final class SortHeaderButton: HighlightableButtonNode {
-    let referenceNode: ContextReferenceContentNode
-    let containerNode: ContextControllerSourceNode
-    private let textNode: ImmediateTextNode
-    
-    var contextAction: ((ASDisplayNode, ContextGesture?) -> Void)?
-
-    init(presentationData: PresentationData) {
-        self.referenceNode = ContextReferenceContentNode()
-        self.containerNode = ContextControllerSourceNode()
-        self.containerNode.animateScale = false
-        self.textNode = ImmediateTextNode()
-        self.textNode.displaysAsynchronously = false
-
-        super.init()
-
-        self.containerNode.addSubnode(self.referenceNode)
-        self.referenceNode.addSubnode(self.textNode)
-        self.addSubnode(self.containerNode)
-
-        self.containerNode.shouldBegin = { [weak self] location in
-            guard let strongSelf = self, let _ = strongSelf.contextAction else {
-                return false
-            }
-            return true
-        }
-        self.containerNode.activated = { [weak self] gesture, _ in
-            guard let strongSelf = self else {
-                return
-            }
-            strongSelf.contextAction?(strongSelf.containerNode, gesture)
-        }
-
-        self.update(theme: presentationData.theme, strings: presentationData.strings)
-    }
-
-    override func didLoad() {
-        super.didLoad()
-        self.view.isOpaque = false
-    }
-
-    func update(theme: PresentationTheme, strings: PresentationStrings) {
-        self.textNode.attributedText = NSAttributedString(string: strings.Contacts_Sort, font: Font.regular(17.0), textColor: theme.rootController.navigationBar.accentTextColor)
-        let size = self.textNode.updateLayout(CGSize(width: 100.0, height: 44.0))
-        self.textNode.frame = CGRect(origin: CGPoint(x: 0.0, y: floorToScreenPixels((44.0 - size.height) / 2.0)), size: size)
-        
-        self.containerNode.frame = CGRect(origin: CGPoint(), size: CGSize(width: size.width, height: 44.0))
-        self.referenceNode.frame = self.containerNode.bounds
-        
-        self.accessibilityLabel = strings.Contacts_Sort
-    }
-    
-    override func calculateSizeThatFits(_ constrainedSize: CGSize) -> CGSize {
-        let size = self.textNode.updateLayout(CGSize(width: 100.0, height: 44.0))
-        
-        return CGSize(width: size.width, height: 44.0)
-    }
-
-    func onLayout() {
-    }
+public enum ContactsControllerMode {
+    case tab
+    case navigation
 }
 
 public class ContactsController: ViewController {
@@ -141,14 +89,16 @@ public class ContactsController: ViewController {
         }
     }
     
-    private let sortButton: SortHeaderButton
+    private let sortButton: ContactsSortButton
+    let mode: ContactsControllerMode
     
-    public init(context: AccountContext) {
+    public init(context: AccountContext, mode: ContactsControllerMode = .tab) {
         self.context = context
+        self.mode = mode
         
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         
-        self.sortButton = SortHeaderButton(presentationData: self.presentationData)
+        self.sortButton = ContactsSortButton(presentationData: self.presentationData)
         
         super.init(navigationBarPresentationData: nil)
         
@@ -221,9 +171,7 @@ public class ContactsController: ViewController {
             |> deliverOnMainQueue).start(next: { [weak self] status, suppressedAndSortOrder in
                 if let strongSelf = self {
                     let (suppressed, sortOrder) = suppressedAndSortOrder
-                    let needsAttention = ![.allowed, .limited].contains(status) && !suppressed
-                    strongSelf.tabBarItem.badgeValue = needsAttention ? "!" : nil
-                    strongSelf.tabBarItem.accessibilityValue = needsAttention ? strongSelf.presentationData.strings.VoiceOver_TabBar_AttentionRequired : nil
+                    strongSelf.tabBarItem.badgeValue = ![.allowed, .limited].contains(status) && !suppressed ? "!" : nil
                     strongSelf.sortOrderPromise.set(.single(sortOrder))
                 }
             }).strict()
@@ -402,9 +350,12 @@ public class ContactsController: ViewController {
                         strongSelf.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
                     default:
                         let presentationData = strongSelf.presentationData
-                        strongSelf.present(textAlertController(context: strongSelf.context, title: presentationData.strings.AccessDenied_Title, text: presentationData.strings.Contacts_AccessDeniedError, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                            self?.context.sharedContext.applicationBindings.openSettings()
-                        })]), in: .window(.root))
+                        strongSelf.present(AlertScreen(context: strongSelf.context, title: presentationData.strings.AccessDenied_Title, text: presentationData.strings.Contacts_AccessDeniedError, actions: [
+                            AlertScreen.Action(title: presentationData.strings.Common_NotNow),
+                            AlertScreen.Action(title: presentationData.strings.AccessDenied_Settings, type: .default, action: {
+                                self?.context.sharedContext.applicationBindings.openSettings()
+                            })
+                        ]), in: .window(.root))
                         strongSelf.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
                 }
             })
@@ -568,40 +519,10 @@ public class ContactsController: ViewController {
     }
     
     func presentSortMenu(sourceView: UIView, gesture: ContextGesture?) {
-        let updateSortOrder: (ContactsSortOrder) -> Void = { [weak self] sortOrder in
-            if let strongSelf = self {
-                strongSelf.sortOrderPromise.set(.single(sortOrder))
-                let _ = updateContactSettingsInteractively(accountManager: strongSelf.context.sharedContext.accountManager, { current -> ContactSynchronizationSettings in
-                    var updated = current
-                    updated.sortOrder = sortOrder
-                    return updated
-                }).start()
-            }
-        }
-        
-        let presentationData = self.presentationData
-        let items: Signal<[ContextMenuItem], NoError> = self.context.sharedContext.accountManager.transaction { transaction in
-            return transaction.getSharedData(ApplicationSpecificSharedDataKeys.contactSynchronizationSettings)
-        }
-        |> map { entry -> [ContextMenuItem] in
-            let currentSettings: ContactSynchronizationSettings
-            if let entry = entry?.get(ContactSynchronizationSettings.self) {
-                currentSettings = entry
-            } else {
-                currentSettings = .defaultSettings
-            }
-            
-            var items: [ContextMenuItem] = []
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Contacts_Sort_ByLastSeen, icon: { theme in return currentSettings.sortOrder == .presence ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : UIImage() }, action: { _, f in
-                f(.default)
-                updateSortOrder(.presence)
-            }, accessibilityIsSelected: currentSettings.sortOrder == .presence)))
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Contacts_Sort_ByName, icon: { theme in return currentSettings.sortOrder == .natural ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : UIImage() }, action: { _, f in
-                f(.default)
-                updateSortOrder(.natural)
-            }, accessibilityIsSelected: currentSettings.sortOrder == .natural)))
-            return items
-        }
+        // Under VoiceOver the list is sorted by name whatever the setting (`loadDisplayNode`).
+        let items = contactsSortMenuItems(context: self.context, presentationData: self.presentationData, displayedSortOrder: self.validLayout?.inVoiceOver == true ? .natural : nil, chosen: { [weak self] sortOrder in
+            self?.sortOrderPromise.set(.single(sortOrder))
+        })
         
         var sourceView = sourceView
         if let navigationBarComponentView = self.contactsNode.navigationBarView.view as? ChatListNavigationBar.View, let headerContentView = navigationBarComponentView.headerContent.view as? ChatListHeaderComponent.View, let value = headerContentView.navigationButtonContextContainer(sourceView: sourceView) {
@@ -622,19 +543,7 @@ public class ContactsController: ViewController {
         guard !peerIds.isEmpty else {
             return
         }
-        let actionSheet = ActionSheetController(presentationData: self.presentationData)
-        var items: [ActionSheetItem] = []
-        
-        let actionTitle: String
-        if peerIds.count > 1 {
-            actionTitle = self.presentationData.strings.ContactList_DeleteConfirmation(Int32(peerIds.count))
-        } else {
-            actionTitle = self.presentationData.strings.ContactList_DeleteConfirmationSingle
-        }
-        
-        items.append(ActionSheetButtonItem(title: actionTitle, color: .destructive, action: { [weak self, weak actionSheet] in
-            actionSheet?.dismissAnimated()
-            
+        let commit: () -> Void = { [weak self] in
             guard let self else {
                 return
             }
@@ -697,16 +606,20 @@ public class ContactsController: ViewController {
                 }
                 return false
             }), in: .current)
-        }))
-        actionSheet.setItemGroups([
-            ActionSheetItemGroup(items: items),
-            ActionSheetItemGroup(items: [
-                ActionSheetButtonItem(title: self.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                    actionSheet?.dismissAnimated()
+        }
+        
+        let alertScreen = AlertScreen(
+            context: self.context,
+            title: self.presentationData.strings.ContactList_DeleteAlert_Title(Int32(peerIds.count)),
+            text: self.presentationData.strings.ContactList_DeleteAlert_Text(Int32(peerIds.count)),
+            actions: [
+                AlertScreen.Action(title: self.presentationData.strings.Common_Cancel),
+                AlertScreen.Action(title: self.presentationData.strings.Common_Delete, type: .defaultDestructive, action: {
+                    commit()
                 })
-            ])
-        ])
-        self.present(actionSheet, in: .window(.root))
+            ]
+        )
+        self.present(alertScreen, in: .window(.root))
     }
     
     @objc func addPressed() {
@@ -733,11 +646,13 @@ public class ContactsController: ViewController {
                                 }
                                 if let peer {
                                     Queue.mainQueue().async {
-                                        if let infoController = strongSelf.context.sharedContext.makePeerInfoController(context: strongSelf.context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                                            if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController {
+                                        // No source: the new-contact screen closes as it completes.
+                                        let context = strongSelf.context
+                                        context.sharedContext.pushPeerInfoController(context: context, peer: peer, push: { infoController in
+                                            if let navigationController = context.sharedContext.mainWindow?.viewController as? NavigationController {
                                                 navigationController.pushViewController(infoController)
                                             }
-                                        }
+                                        })
                                     }
                                 } else if let stableId, let contactData {
                                     if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController {
@@ -753,9 +668,12 @@ public class ContactsController: ViewController {
                 default:
                     let presentationData = strongSelf.presentationData
                     if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController, let topController = navigationController.topViewController as? ViewController {
-                        topController.present(textAlertController(context: strongSelf.context, title: presentationData.strings.AccessDenied_Title, text: presentationData.strings.Contacts_AccessDeniedError, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.AccessDenied_Settings, action: {
-                            self?.context.sharedContext.applicationBindings.openSettings()
-                        })]), in: .window(.root))
+                        topController.present(AlertScreen(context: strongSelf.context, title: presentationData.strings.AccessDenied_Title, text: presentationData.strings.Contacts_AccessDeniedError, actions: [
+                            AlertScreen.Action(title: presentationData.strings.Common_NotNow),
+                            AlertScreen.Action(title: presentationData.strings.AccessDenied_Settings, type: .default, action: {
+                                self?.context.sharedContext.applicationBindings.openSettings()
+                            })
+                        ]), in: .window(.root))
                     }
             }
         })
@@ -773,7 +691,19 @@ public class ContactsController: ViewController {
                 strongSelf.addPressed()
             })
         })))
-        
+        // Nicegram Tabs: the last item, as Calls' Hide Calls Tab
+        items.append(.action(ContextMenuActionItem(text: l("NiceFeatures.Tabs.HideContacts"), icon: { theme in
+            return generateTintedImage(image: UIImage(bundleImageName: "Peer Info/HideIcon"), color: theme.contextMenu.primaryColor)
+        }, action: { [weak self] c, f in
+            c?.dismiss(completion: { [weak self] in
+                guard let self else {
+                    return
+                }
+                nicegramHideTab(.contacts, context: self.context)
+            })
+        })))
+        //
+
         let controller = makeContextController(presentationData: self.presentationData, source: .reference(ContactsTabBarContextReferenceContentSource(controller: self, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), recognizer: nil, gesture: gesture)
         self.context.sharedContext.mainWindow?.presentInGlobalOverlay(controller)
     }

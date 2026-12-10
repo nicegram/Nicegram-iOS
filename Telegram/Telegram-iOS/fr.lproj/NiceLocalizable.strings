@@ -18,6 +18,10 @@
 "NiceFeatures.Tabs.Header" = "ONGLETS";
 "NiceFeatures.Tabs.ShowCalls" = "Afficher l'onglet des appels";
 "NiceFeatures.Tabs.ShowContacts" = "Afficher l'onglet « Contacts »";
+"NiceFeatures.Tabs.ShowNews" = "Afficher l'onglet News";
+"NiceFeatures.Tabs.HideContacts" = "Masquer l'onglet Contacts";
+"NiceFeatures.Tabs.HideNews" = "Masquer l'onglet News";
+"NiceFeatures.Tabs.HideToast" = "Vous pouvez réafficher l'onglet dans Réglages → Nicegram → Onglets";
 "NiceFeatures.ChatScreen.Header" = "ÉCRAN DE CHAT";
 "NiceFeatures.ChatScreen.AnimatedStickers" = "Autocollants animés";
 "NiceFeatures.useBackCam" = "Utiliser la caméra arrière (vidéos rondes)";

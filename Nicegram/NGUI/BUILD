@@ -23,6 +23,7 @@ swift_library(
         "//submodules/TranslateUI:TranslateUI",
         "//submodules/UndoUI:UndoUI",
         "//submodules/ContextUI:ContextUI",
+        "//submodules/TelegramUI/Components/News/NewsFeedSupport:NewsFeedSupport",
         "//Nicegram/NGData:NGData",
         "//Nicegram/NGDataSharing:NGDataSharing",
         "//Nicegram/NGLogging:NGLogging",

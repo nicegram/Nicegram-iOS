@@ -20,6 +20,7 @@ import FeatPinnedChats
 import FeatTranscription
 import Foundation
 import ItemListUI
+import NewsFeedSupport
 import NGData
 import NGLogging
 import NGStrings
@@ -95,6 +96,7 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
     case TabsHeader(String)
     case showContactsTab(String, Bool)
     case showCallsTab(String, Bool)
+    case showNewsTab(String, Bool)
 
     case speechToTextHeader(String)
     case textCleanup(String, String, Bool)
@@ -151,7 +153,7 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .TabsHeader, .showContactsTab, .showCallsTab:
+        case .TabsHeader, .showContactsTab, .showCallsTab, .showNewsTab:
             return NicegramSettingsControllerSection.Tabs.rawValue
         case .speechToTextHeader, .textCleanup, .transcribeModel:
             return NicegramSettingsControllerSection.SpeechToText.rawValue
@@ -200,6 +202,9 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
             
         case .showCallsTab:
             return 1500
+
+        case .showNewsTab:
+            return 1550
 
         case .speechToTextHeader:
             return 1600
@@ -319,6 +324,21 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
                     let _ = ApplicationSpecificNotice.incrementCallsTabTips(accountManager: arguments.context.sharedContext.accountManager, count: 4).start()
                 }
             })
+
+        case let .showNewsTab(text, value):
+            return ItemListSwitchItem(
+                presentationData: presentationData,
+                title: text,
+                value: value,
+                enabled: true,
+                sectionId: section,
+                style: .blocks,
+                updated: { value in
+                    ngLog("[showNewsTab] invoked with \(value)", LOGTAG)
+                    NGSettings.showNewsTab = value
+                    arguments.updateTabs()
+                }
+            )
 
         case let .speechToTextHeader(text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: section)
@@ -574,6 +594,13 @@ private func nicegramSettingsControllerEntries(presentationData: PresentationDat
         l("NiceFeatures.Tabs.ShowCalls"),
         showCalls
     ))
+    // The toggle exists only where the server's gate offers News to the account (currently Telegram Premium).
+    if isNewsFeedEnabled(appConfiguration: context.currentAppConfiguration.with { $0 }, isPremium: context.isPremium) {
+        entries.append(.showNewsTab(
+            l("NiceFeatures.Tabs.ShowNews"),
+            NGSettings.showNewsTab
+        ))
+    }
 
     let transcriptionAvailableModels = FeatTranscription.Module.shared.getConfigUseCase()().availableModels
     entries.append(.speechToTextHeader(FeatTranscription.strings.settingsSection().uppercased()))

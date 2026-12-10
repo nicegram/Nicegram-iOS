@@ -36,6 +36,27 @@ Two independent directions — don't conflate them:
 2. **Call-sites into `nicegram-assistant-ios`** — thin hooks that invoke assistant
    features from the Telegram shell.
 
+## Fixes of upstream bugs
+
+**A change that fixes a bug in upstream Telegram code registers the fix when
+it is written.** One file in `docs/nicegram/upstream-bug-fixes/`, from its
+`TEMPLATE.md`: where the bug is and how it reproduces, our markers and files,
+the paths and words an upstream fix would show in, and how to check that the
+bug is gone without our fix. It is written with the change record — by the
+plan's final task (`start-feature`), or by `fix-crash` step 6 for a crash —
+because that is the moment the fix is in front of the writer; a registry
+filled in later has gaps nobody can see.
+
+`tg-merge` reviews every active entry at each merge. One that upstream
+appears to have fixed, or that could not be read conclusively, goes to the
+human: replace ours with upstream's, or keep ours and say why. A replaced fix
+is removed in that merge and its entry is retired, and the merge's self-test
+asks for the original bug once more, without our fix. A fix that leaves the
+tree for any other reason — a revert — takes its entry with it: the entry is
+deleted with the fix, because `retired` means replaced by upstream. **No fix
+is replaced on a script's verdict**: the script lists signals, the human
+decides.
+
 ## Prime directive: minimize upstream-merge conflicts
 
 Whatever the change, choose the **highest** applicable option:
@@ -178,10 +199,10 @@ which is where the worst of it accumulated.
 Run them from the repository root as written. The first three move to `ci/`
 themselves. `build-to-testflight.sh` sources `./_env.sh`, so it needs `ci/` as
 its working directory, and the subshell keeps that `cd` from outliving the
-call: in Claude Code a `cd` inside the session's folder carries into every
-later Bash call (`docs/nicegram/procedures/entering-a-worktree.md`, step 2). A cold
-build runs past the Bash tool's 10-minute foreground limit, so an agent runs
-the gate in the background.
+call: a `cd` may still hold in the commands that follow
+(`docs/nicegram/procedures/entering-a-worktree.md`, step 2). A cold build
+outlasts a single foreground call, so an agent runs the gate in the
+background.
 
 How the gate, the wrappers and the caches work is in `docs/nicegram/reference/build.md` and `docs/nicegram/reference/build-cache.md`.
 
@@ -193,14 +214,20 @@ one owned by a single skill and producing a fixed set of artifacts:
 | stage | skill | artifacts |
 |---|---|---|
 | start | `start-feature` | worktree + branch in both repos, change record stub, spec, plan whose last task completes the change record, ticket → IN PROGRESS |
-| implement | `superpowers:subagent-driven-development`, in a fresh child session `start-feature` starts once the plan is approved (or from the prompt it prints, where it cannot) | code, `docs/nicegram/changes/<date>-<slug>.md`, the human's code review, then a self-test checklist the human runs on a device |
+| implement | `subagent-driven-development`, in a fresh session that `start-feature` starts once the plan is approved (or from the prompt it prints, where the harness cannot) | code, `docs/nicegram/changes/<date>-<slug>.md`, the human's code review, then a self-test checklist the human runs on a device |
 | refresh | `sync-from-develop` | merge commits in both repos |
 | share early | `extract-to-develop` | the approved part of the feature as one commit per repo on develop, pushed directly; the feature branch re-synced |
 | ship to QA | `build-to-testflight` | `build/{N}`, a TestFlight build, a change-record comment on each ticket, tickets → READY FOR QA, a Confluence row; for develop tickets never in a QA build, a stamp commit on develop, pushed directly |
 | bug round | `fix-qa-bugs` | fix commits on the feature branch, a change-record delta, bug linked and → DEV COMPLETED |
 | land | `merge-to-develop` | squash on develop in both repos, the change record re-posted at the freeze point, branches and worktree removed |
-| upstream | `tg-merge` | its own branch + worktree, a `docs/nicegram/changes` record it writes but does not deliver, and a self-test checklist for its 🔴 features |
+| upstream | `tg-merge` | its own branch + worktree, a `docs/nicegram/changes` record it writes but does not deliver, and a self-test checklist for its 🔴 features, and a decision — replace or keep — for every registered fix upstream appears to have fixed or left inconclusive |
 | crashes | `triage-crashes` → `diagnose-crash` → `fix-crash` | the round's records, pushed straight to develop; per crash, a `feat/crash-<slug>` worktree holding its diagnosis and, when fixed, the fix, its change record and ticket → IN PROGRESS; landed by `merge-to-develop`, records-only straight to develop when not fixed |
+
+**After the plan is approved, the session that planned runs no stage
+itself: it starts each one in a fresh session and carries the words between
+it and the human.** Today those are the implementation and the landing
+(`start-feature`); a QA build and a bug round are run from the main clone,
+in a session that has not entered a worktree.
 
 **Between implement and ship to QA, the human reviews the code, then runs a
 self-test.** The implementation session and `fix-crash` hand over for a code
@@ -257,8 +284,9 @@ commit it brings in.
 
 ## Where each skill runs
 
-**`start-feature`, `superpowers:subagent-driven-development`, `sync-from-develop`,
-`extract-to-develop` and `merge-to-develop` run inside the feature worktree;
+**`start-feature`, `subagent-driven-development`, `sync-from-develop`,
+`extract-to-develop` and `merge-to-develop` run inside the feature worktree —
+`start-feature` until its landing stage, which it starts from the main clone;
 `build-to-testflight` and `fix-qa-bugs` run from the main clone, in a session
 that has not entered one.**
 
@@ -289,9 +317,11 @@ After every upstream merge, check the merge-watch files listed in `docs/nicegram
 | change the build, the `ci/` wrappers or the caches | `docs/nicegram/reference/build.md`, `docs/nicegram/reference/build-cache.md` |
 | create or enter a worktree, start a feature | `docs/nicegram/procedures/starting-a-feature.md`, `docs/nicegram/procedures/entering-a-worktree.md` |
 | write a spec or a plan | `docs/nicegram/procedures/plan-conventions-gate.md` |
+| run, or edit, a skill or a procedure that names a harness capability — entering a worktree, running in the background, starting a fresh context | `docs/nicegram/harness/README.md` — the capabilities and what the skills keep of them; the file for the harness you run in is loaded with this file |
 | hand over for review or a self-test | `docs/nicegram/procedures/human-review.md`, `docs/nicegram/procedures/self-test-checklist.md` |
 | ship a QA build, land, verify | `docs/nicegram/procedures/building-for-qa.md` |
 | take a crash | `docs/nicegram/procedures/crashes.md` |
+| fix a bug in upstream Telegram code | `docs/nicegram/upstream-bug-fixes/TEMPLATE.md` |
 | work from a Figma design | `docs/nicegram/procedures/designs-figma.md` |
 | touch what a Telegram subsystem documents, or hit a platform oddity (ICU, keyboard windows, Swift 6.4 closures, iPhone Duo layout) | upstream's `CLAUDE.md`: its "Subsystem guides" list and the measured traps after it. Its Build and Testing sections describe upstream's setup, not ours |
 
@@ -313,8 +343,8 @@ whose *Applies to* line covers the files a spec, a plan or a change touches.
 ### The root `CLAUDE.md`
 
 `CLAUDE.md` at the repo root is upstream Telegram's own file, not ours — except
-for two fork-owned spots: the three-line import at the top that pulls in this
-file and `AGENTS.md`, and the `<!-- Nicegram: … -->` build-values
+for two fork-owned spots: the import block at the top that pulls in this
+file, `AGENTS.md` and `docs/nicegram/harness/claude-code.md`, and the `<!-- Nicegram: … -->` build-values
 marker comment near the top of the file, flagging that its Build section's
 values are upstream's, not this fork's. The fork's own list for the watch app
 is `docs/nicegram/conventions/branding-overrides.md`. Aside from those fork-owned spots,
