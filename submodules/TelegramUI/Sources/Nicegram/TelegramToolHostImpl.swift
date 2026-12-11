@@ -815,6 +815,9 @@ private extension TelegramToolHostImpl {
             return .telegram(category: "SENDING_TOO_FAST")
         case .nonPremiumMessagesForbidden:
             return .telegram(category: "PRIVACY_PREMIUM_REQUIRED")
+        case .starsBalanceTooLow:
+            // Telegram 13.5: a paid message with too few Stars (server BALANCE_TOO_LOW).
+            return .telegram(category: "BALANCE_TOO_LOW")
         }
     }
 }
