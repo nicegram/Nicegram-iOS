@@ -454,7 +454,7 @@ private final class FetchManagerCategoryContext {
                                 let context = accountContext,
                                 NGSettings.shouldDownloadVideo,
                                 shouldSave {
-                                let _ = (saveToCameraRoll(context: context, userLocation: userLocation, mediaReference: mediaReference)
+                                let _ = (saveToCameraRoll(context: context, userLocation: userLocation, mediaReference: mediaReference, presentsError: false)
                                          |> deliverOnMainQueue).start(completed: {
                                     Task { @MainActor in
                                         try? await Task.sleep(seconds: 0.2)
