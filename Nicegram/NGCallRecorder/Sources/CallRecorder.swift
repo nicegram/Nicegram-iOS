@@ -27,6 +27,7 @@ public class CallRecorder: ObservableObject {
     let partLength: TimeInterval = 30 * .minute
     var partNumber = 1
     var partsTimer: AnyCancellable?
+    var callEndSubscription: AnyCancellable?
     
     let log = Log(category: "call-recorder")
     
@@ -43,9 +44,20 @@ public extension CallRecorder {
         
         self.call = call
         
+        // The next group call can reuse this call's audio device, and nothing there stops a recording it did not start.
+        self.callEndSubscription = call.callEnded
+            .toPublisher()
+            .filter { $0 }
+            .sink { [weak self] _ in
+                guard let self, state.is(\.recording) else { return }
+                endRecording()
+            }
+        
         if isInitial, NGSettings.recordAllCalls {
             _ = Task {
                 try await waitForCallActive()
+                // Checked here because Premium and the setting can change while the call waits for an answer.
+                guard CallRecordingPolicy.current.startsAutomatically else { return }
                 trackCallRecorderEvent(.startAuto)
                 startRecordCall()
             }
@@ -53,6 +65,7 @@ public extension CallRecorder {
     }
     
     func onStartClick() {
+        guard CallRecordingPolicy.current.canStart else { return }
         trackCallRecorderEvent(.start)
         startRecordCall()
     }
@@ -93,17 +106,19 @@ extension CallRecorder {
     }
     
     func stopRecordCall() {
-        self.partNumber = 1
-        self.partsTimer = nil
-        self.state = .notRecording
-        
-        stopRecordAudioDevice()
-        
+        endRecording()
         trackCallRecorderEvent(.end)
     }
 }
 
 private extension CallRecorder {
+    func endRecording() {
+        self.partsTimer = nil
+        self.state = .notRecording
+        
+        stopRecordAudioDevice()
+    }
+    
     func startRecordAudioDevice() {
         guard let audioDevice = call?.audioDevice else {
             log("audio device not found (start)")

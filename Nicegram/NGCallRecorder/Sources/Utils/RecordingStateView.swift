@@ -1,3 +1,4 @@
+import Combine
 import CoreSwiftUI
 import NGCoreUI
 import NGStrings
@@ -10,22 +11,37 @@ public class RecordingStateView: UIView {
     
     public let callRecorder: CallRecorder
     
-    public init(callRecorder: CallRecorder) {
+    private var hostingController: UIViewController?
+    private var stateSubscription: AnyCancellable?
+    
+    public init(callRecorder: CallRecorder, onStateChange: @escaping () -> Void) {
         self.callRecorder = callRecorder
         
         super.init(frame: .zero)
         
         self.alpha = 0
         
+        let contentView: UIView
         if #available(iOS 16.0, *) {
-            let contentView = UIHostingConfiguration {
+            contentView = UIHostingConfiguration {
                 ContentView(callRecorder: callRecorder)
             }.margins(.all, 0).makeContentView()
-            self.addSubview(contentView)
-            contentView.snp.makeConstraints { make in
-                make.edges.equalToSuperview()
-            }
+        } else {
+            let hostingController = UIHostingController(rootView: ContentView(callRecorder: callRecorder))
+            hostingController.view.backgroundColor = .clear
+            self.hostingController = hostingController
+            contentView = hostingController.view
         }
+        self.addSubview(contentView)
+        contentView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        
+        stateSubscription = callRecorder.$state
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { _ in onStateChange() }
     }
     
     required init?(coder: NSCoder) {

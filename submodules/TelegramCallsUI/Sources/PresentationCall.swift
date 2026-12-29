@@ -124,7 +124,9 @@ public final class PresentationCallImpl: PresentationCall {
         return self.canBeRemovedPromise.get()
     }
     
-    private let hungUpPromise = ValuePromise<Bool>()
+    // NCG-5828 call recording, removed 'private'
+    let hungUpPromise = ValuePromise<Bool>()
+    //
     
     private var activeTimestamp: Double?
     

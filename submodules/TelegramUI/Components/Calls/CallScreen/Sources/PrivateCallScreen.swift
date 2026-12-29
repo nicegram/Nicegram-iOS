@@ -1001,10 +1001,14 @@ public final class PrivateCallScreen: OverlayMaskContainerView, AVPictureInPictu
             }), at: 0)
         }
 // Nicegram NCG-5828 call recording
-        if case .active = params.state.lifecycleState,
-           isPremium(),
-           let callRecorder {
-            let isRecording = callRecorder.state.is(\.recording)
+        var isCallActive = false
+        if case .active = params.state.lifecycleState {
+            isCallActive = true
+        }
+        let isRecording = callRecorder?.state.is(\.recording) ?? false
+        if callRecorder != nil,
+           !isTerminated,
+           CallRecordingPolicy.current.showsControl(isCallActive: isCallActive, isRecording: isRecording) {
             buttons.insert(
                 ButtonGroupView.Button(
                     content: .record(isRecord: isRecording),

@@ -52,14 +52,16 @@ private final class NicegramSettingsControllerArguments {
     let pushController: (ViewController) -> Void
     let getRootController: () -> UIViewController?
     let updateTabs: () -> Void
+    let updateRecordAllCalls: (Bool) -> Void
 
-    init(context: AccountContext, accountsContexts: [(AccountContext, EnginePeer)], presentController: @escaping (ViewController, ViewControllerPresentationArguments?) -> Void, pushController: @escaping (ViewController) -> Void, getRootController: @escaping () -> UIViewController?, updateTabs: @escaping () -> Void) {
+    init(context: AccountContext, accountsContexts: [(AccountContext, EnginePeer)], presentController: @escaping (ViewController, ViewControllerPresentationArguments?) -> Void, pushController: @escaping (ViewController) -> Void, getRootController: @escaping () -> UIViewController?, updateTabs: @escaping () -> Void, updateRecordAllCalls: @escaping (Bool) -> Void) {
         self.context = context
         self.accountsContexts = accountsContexts
         self.presentController = presentController
         self.pushController = pushController
         self.getRootController = getRootController
         self.updateTabs = updateTabs
+        self.updateRecordAllCalls = updateRecordAllCalls
     }
 }
 
@@ -131,6 +133,7 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
     
     case recomendedPrivacySettings(String)
     
+    case recordAllCalls(String, Bool)
     case callRecorderReceiverId
     
     case quickReplies(String)
@@ -163,7 +166,7 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
             return NicegramSettingsControllerSection.RoundVideos.rawValue
         case .OtherHeader, .hidePhoneInSettings, .hidePhoneInSettingsNotice, .easyToggle:
             return NicegramSettingsControllerSection.Other.rawValue
-        case .callRecorderReceiverId:
+        case .recordAllCalls, .callRecorderReceiverId:
             return NicegramSettingsControllerSection.CallRecorder.rawValue
         case .quickReplies:
             return NicegramSettingsControllerSection.QuickReplies.rawValue
@@ -244,6 +247,9 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
             
         case .hidePhoneInSettingsNotice:
             return 2400
+            
+        case .recordAllCalls:
+            return 2420
             
         case .callRecorderReceiverId:
             return 2425
@@ -441,6 +447,10 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
                     }
                 }
             }
+        case let .recordAllCalls(text, value):
+            return ItemListSwitchItem(presentationData: presentationData, title: text, value: value, enabled: true, sectionId: section, style: .blocks, updated: { value in
+                arguments.updateRecordAllCalls(value)
+            })
         case .callRecorderReceiverId:
             return ItemListActionItem(presentationData: presentationData, title: FeatCallRecorder.strings.receiverIdItem(), kind: .neutral, alignment: .natural, sectionId: section, style: .blocks) {
                 ReceiverIdAlertPresenter().present()
@@ -569,7 +579,7 @@ private enum NicegramSettingsControllerEntry: ItemListNodeEntry {
 
 // MARK: Entries list
 
-private func nicegramSettingsControllerEntries(presentationData: PresentationData, experimentalSettings: ExperimentalUISettings, showCalls: Bool, pinnedChats: [NicegramSettingsControllerEntry.PinnedChat], sharingSettings: FeatDataSharing.Settings, aiShortcutsSettings: FeatAiShortcuts.Settings, accountBackupSettings: FeatAccountBackup.Settings, transcriptionSettings: FeatTranscription.Settings, context: AccountContext) -> [NicegramSettingsControllerEntry] {
+private func nicegramSettingsControllerEntries(presentationData: PresentationData, experimentalSettings: ExperimentalUISettings, showCalls: Bool, pinnedChats: [NicegramSettingsControllerEntry.PinnedChat], sharingSettings: FeatDataSharing.Settings, aiShortcutsSettings: FeatAiShortcuts.Settings, accountBackupSettings: FeatAccountBackup.Settings, transcriptionSettings: FeatTranscription.Settings, recordAllCalls: Bool?, context: AccountContext) -> [NicegramSettingsControllerEntry] {
     let nicegramSettings = getNicegramSettings()
     
     var entries: [NicegramSettingsControllerEntry] = []
@@ -651,6 +661,9 @@ private func nicegramSettingsControllerEntries(presentationData: PresentationDat
         l("NicegramSettings.Other.hidePhoneInSettingsNotice")
     ))
     
+    if let recordAllCalls {
+        entries.append(.recordAllCalls(l("Premium.RecordAllCalls"), recordAllCalls))
+    }
     entries.append(.callRecorderReceiverId)
     
     if #available(iOS 10.0, *) {
@@ -723,6 +736,10 @@ public func nicegramSettingsController(context: AccountContext, accountsContexts
     var getRootControllerImpl: (() -> UIViewController?)?
     var updateTabsImpl: (() -> Void)?
 
+    // Decided once: switched off, the row stays until the screen closes.
+    let showsRecordAllCalls = CallRecordingPolicy.current.showsSwitchOutsidePremiumScreen
+    let recordAllCallsPromise = ValuePromise(NGSettings.recordAllCalls)
+
     let arguments = NicegramSettingsControllerArguments(context: context, accountsContexts: accountsContexts, presentController: { controller, arguments in
         presentControllerImpl?(controller, arguments)
     }, pushController: { controller in
@@ -731,6 +748,9 @@ public func nicegramSettingsController(context: AccountContext, accountsContexts
         getRootControllerImpl?()
     }, updateTabs: {
         updateTabsImpl?()
+    }, updateRecordAllCalls: { value in
+        NGSettings.recordAllCalls = value
+        recordAllCallsPromise.set(value)
     })
 
     let showCallsTab = context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.callListSettings])
@@ -827,7 +847,7 @@ public func nicegramSettingsController(context: AccountContext, accountsContexts
         .toSignal()
         .skipError()
 
-    let signal = combineLatest(context.sharedContext.presentationData, sharedDataSignal, showCallsTab, pinnedChatsSignal, sharingSettingsSignal, aiShortcutsSettingsSignal, accountBackupSettingsSignal, transcriptionSettingsSignal) |> map { presentationData, sharedData, showCalls, pinnedChats, sharingSettings, aiShortcutsSettings, accountBackupSettings, transcriptionSettings -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    let signal = combineLatest(context.sharedContext.presentationData, sharedDataSignal, showCallsTab, pinnedChatsSignal, sharingSettingsSignal, aiShortcutsSettingsSignal, accountBackupSettingsSignal, transcriptionSettingsSignal, recordAllCallsPromise.get()) |> map { presentationData, sharedData, showCalls, pinnedChats, sharingSettings, aiShortcutsSettings, accountBackupSettings, transcriptionSettings, recordAllCalls -> (ItemListControllerState, (ItemListNodeState, Any)) in
 
         let experimentalSettings: ExperimentalUISettings = sharedData.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? ExperimentalUISettings.defaultSettings
 
@@ -838,7 +858,7 @@ public func nicegramSettingsController(context: AccountContext, accountsContexts
             })
         }
 
-        let entries = nicegramSettingsControllerEntries(presentationData: presentationData, experimentalSettings: experimentalSettings, showCalls: showCalls, pinnedChats: pinnedChats, sharingSettings: sharingSettings, aiShortcutsSettings: aiShortcutsSettings, accountBackupSettings: accountBackupSettings, transcriptionSettings: transcriptionSettings, context: context)
+        let entries = nicegramSettingsControllerEntries(presentationData: presentationData, experimentalSettings: experimentalSettings, showCalls: showCalls, pinnedChats: pinnedChats, sharingSettings: sharingSettings, aiShortcutsSettings: aiShortcutsSettings, accountBackupSettings: accountBackupSettings, transcriptionSettings: transcriptionSettings, recordAllCalls: showsRecordAllCalls ? recordAllCalls : nil, context: context)
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(l("AppName")), leftNavigationButton: leftNavigationButton, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: strings.back()))
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks)
 

@@ -4210,7 +4210,12 @@ final class VideoChatScreenComponent: Component {
                 
                 if recordingStateView?.callRecorder !== callRecorder {
                     recordingStateView?.removeFromSuperview()
-                    recordingStateView = RecordingStateView(callRecorder: callRecorder)
+                    recordingStateView = RecordingStateView(callRecorder: callRecorder, onStateChange: { [weak self] in
+                        guard let self, !self.isUpdating else {
+                            return
+                        }
+                        self.state?.updated(transition: .spring(duration: 0.4))
+                    })
                 }
                 
                 let recordingStateView = try recordingStateView.unwrap()
@@ -4233,14 +4238,10 @@ final class VideoChatScreenComponent: Component {
                 
                 transition.setFrame(view: recordingStateView, frame: frame)
                 
-                let show: Bool
-                if #available(iOS 16.0, *),
-                   self.callState?.networkState == .connected,
-                   isPremium() {
-                    show = true
-                } else {
-                    show = false
-                }
+                let show = CallRecordingPolicy.current.showsControl(
+                    isCallActive: self.callState?.networkState == .connected,
+                    isRecording: callRecorder.state.is(\.recording)
+                )
                 
                 transition.setAlpha(view: recordingStateView, alpha: show ? 1 : 0)
                 

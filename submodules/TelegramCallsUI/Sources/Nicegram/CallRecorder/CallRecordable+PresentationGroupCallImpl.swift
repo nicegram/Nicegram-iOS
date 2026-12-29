@@ -21,6 +21,7 @@ public extension CallRecordable {
                     false
                 }
             },
+            callEnded: call.canBeRemoved,
             callTitle: {
                 let title = try? await CallTitleProvider(
                     context: context,
