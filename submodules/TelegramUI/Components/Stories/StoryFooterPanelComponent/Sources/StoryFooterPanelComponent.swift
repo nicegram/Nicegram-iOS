@@ -59,6 +59,8 @@ public final class StoryFooterPanelComponent: Component {
     public let forwardAction: () -> Void
     public let repostAction: () -> Void
     public let cancelUploadAction: () -> Void
+    // Fork change StoryNotPublished
+    public let notPublishedAction: (StoryNotPublishedReason) -> Void
     
     public init(
         context: AccountContext,
@@ -79,7 +81,9 @@ public final class StoryFooterPanelComponent: Component {
         likeAction: @escaping () -> Void,
         forwardAction: @escaping () -> Void,
         repostAction: @escaping () -> Void,
-        cancelUploadAction: @escaping () -> Void
+        cancelUploadAction: @escaping () -> Void,
+        // Fork change StoryNotPublished
+        notPublishedAction: @escaping (StoryNotPublishedReason) -> Void
     ) {
         self.context = context
         self.theme = theme
@@ -100,6 +104,8 @@ public final class StoryFooterPanelComponent: Component {
         self.forwardAction = forwardAction
         self.repostAction = repostAction
         self.cancelUploadAction = cancelUploadAction
+        // Fork change StoryNotPublished
+        self.notPublishedAction = notPublishedAction
     }
     
     public static func ==(lhs: StoryFooterPanelComponent, rhs: StoryFooterPanelComponent) -> Bool {
@@ -172,6 +178,11 @@ public final class StoryFooterPanelComponent: Component {
         private var uploadProgress: Float = 0.0
         private var uploadProgressDisposable: Disposable?
         
+        // Fork change StoryNotPublished
+        private var notPublishedReason: StoryNotPublishedReason?
+        private let notPublishedReasonDisposable = MetaDisposable()
+        private lazy var notPublishedIcon = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Resend"), color: .white)
+        
         public let externalContainerView: UIView
         
         private weak var likeButtonTracingOffsetView: UIView?
@@ -243,6 +254,8 @@ public final class StoryFooterPanelComponent: Component {
         
         deinit {
             self.uploadProgressDisposable?.dispose()
+            // Fork change StoryNotPublished
+            self.notPublishedReasonDisposable.dispose()
         }
         
         public func setLikeButtonTracingOffset(view: UIView) {
@@ -260,7 +273,42 @@ public final class StoryFooterPanelComponent: Component {
             guard let component = self.component else {
                 return
             }
+            // Fork change StoryNotPublished
+            if let notPublishedReason = self.notPublishedReason {
+                component.notPublishedAction(notPublishedReason)
+                return
+            }
             component.cancelUploadAction()
+        }
+        
+        // Fork change StoryNotPublished
+        private func observeNotPublishedReason(component: StoryFooterPanelComponent) {
+            self.notPublishedReason = nil
+            guard component.storyItem.isPending else {
+                self.notPublishedReasonDisposable.set(nil)
+                return
+            }
+            
+            var applyState = false
+            self.notPublishedReasonDisposable.set((component.context.engine.messages.storyNotPublishedReason(stableId: component.storyItem.id)
+            |> deliverOnMainQueue).startStrict(next: { [weak self] reason in
+                guard let self else {
+                    return
+                }
+                self.notPublishedReason = reason
+                if applyState {
+                    self.state?.updated(transition: .immediate)
+                }
+            }))
+            applyState = true
+        }
+        
+        // Fork change StoryNotPublished
+        private func notPublishedStatusState() -> SemanticStatusNodeState? {
+            guard self.notPublishedReason != nil else {
+                return nil
+            }
+            return self.notPublishedIcon.map { .customIcon($0) }
         }
         
         func update(component: StoryFooterPanelComponent, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
@@ -277,6 +325,8 @@ public final class StoryFooterPanelComponent: Component {
             if self.component?.storyItem.id != component.storyItem.id || self.component?.storyItem.isPending != component.storyItem.isPending {
                 self.uploadProgressDisposable?.dispose()
                 self.uploadProgress = 0.0
+                // Fork change StoryNotPublished
+                self.observeNotPublishedReason(component: component)
                 
                 if component.storyItem.isPending {
                     var applyState = false
@@ -341,11 +391,16 @@ public final class StoryFooterPanelComponent: Component {
                 statusNode.view.frame = CGRect(origin: CGPoint(x: innerLeftOffset, y: floor((size.height - statusSize.height) * 0.5)), size: statusSize)
                 innerLeftOffset += statusSize.width + 10.0
                 
-                statusNode.transitionToState(.progress(value: CGFloat(max(0.08, self.uploadProgress)), cancelEnabled: true, appearance: SemanticStatusNodeState.ProgressAppearance(inset: 0.0, lineWidth: 2.0), animateRotation: true))
+                // Fork change StoryNotPublished: the retry icon in place of the progress ring.
+                statusNode.transitionToState(self.notPublishedStatusState() ?? .progress(value: CGFloat(max(0.08, self.uploadProgress)), cancelEnabled: true, appearance: SemanticStatusNodeState.ProgressAppearance(inset: 0.0, lineWidth: 2.0), animateRotation: true))
+                
+                // Fork change StoryNotPublished
+                let isNotPublished = self.notPublishedReason != nil
+                let statusText = isNotPublished ? component.strings.VoiceOver_Chat_Failed : component.strings.Story_Footer_Uploading
                 
                 let uploadingTextSize = uploadingText.update(
                     transition: .immediate,
-                    component: AnyComponent(Text(text: component.strings.Story_Footer_Uploading, font: Font.regular(15.0), color: .white)),
+                    component: AnyComponent(Text(text: statusText, font: Font.regular(15.0), color: .white)),
                     environment: {},
                     containerSize: CGSize(width: 200.0, height: 100.0)
                 )
@@ -364,8 +419,9 @@ public final class StoryFooterPanelComponent: Component {
                 
                 transition.setAlpha(view: statusButton, alpha: 1.0 - sideContentFraction)
                 // VoiceOver: "Uploading..." with the progress the ring shows; activation cancels as the tap does.
-                statusButton.accessibilityLabel = component.strings.Story_Footer_Uploading
-                statusButton.accessibilityValue = "\(Int(max(0.0, min(1.0, self.uploadProgress)) * 100.0))%"
+                // Fork change StoryNotPublished
+                statusButton.accessibilityLabel = statusText
+                statusButton.accessibilityValue = isNotPublished ? nil : "\(Int(max(0.0, min(1.0, self.uploadProgress)) * 100.0))%"
                 statusButton.accessibilityTraits = .button
                 
                 avatarsAlpha = 0.0

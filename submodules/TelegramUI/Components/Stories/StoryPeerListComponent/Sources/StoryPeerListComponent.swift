@@ -1276,6 +1276,8 @@ public final class StoryPeerListComponent: Component {
                         hasLiveItems: hasLiveItems,
                         hasItems: hasItems,
                         ringAnimation: itemRingAnimation,
+                        // Fork change StoryNotPublished
+                        hasNotPublished: itemSet.hasNotPublished,
                         scale: itemScale,
                         fullWidth: expandedItemWidth,
                         expandedAlphaFraction: collapsedState.sideAlphaFraction,
@@ -1416,6 +1418,8 @@ public final class StoryPeerListComponent: Component {
                         hasLiveItems: itemSet.hasLiveItems,
                         hasItems: hasItems,
                         ringAnimation: itemRingAnimation,
+                        // Fork change StoryNotPublished
+                        hasNotPublished: itemSet.hasNotPublished,
                         scale: itemScale,
                         fullWidth: expandedItemWidth,
                         expandedAlphaFraction: collapsedState.sideAlphaFraction,
