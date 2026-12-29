@@ -164,6 +164,8 @@ swift_library(
         "//submodules/TelegramUI/Components/Calls/CallScreen",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+        # Fork change, for Tests/CallVersionsTests.swift
+        "//submodules/TelegramVoip:TelegramVoip",
     ],
 )
 

@@ -949,7 +949,10 @@ public final class OngoingCallContext {
     
     public static func versions(includeExperimental: Bool, includeReference: Bool) -> [(version: String, supportsVideo: Bool)] {
         var result: [(version: String, supportsVideo: Bool)] = []
-        result.append(contentsOf: OngoingCallThreadLocalContextWebrtc.versions(withIncludeReference: includeReference).map { version -> (version: String, supportsVideo: Bool) in
+        // Fork change, '.filter' added: do not offer call version 14.0.0. In the tgcalls we ship it frames signaling as
+        // 13.0.0 does, while the server can give the other end 8.0.0. Then no signaling message crosses and the call
+        // stays in "Connecting". Remove the filter when the tgcalls pin has upstream d96e244.
+        result.append(contentsOf: OngoingCallThreadLocalContextWebrtc.versions(withIncludeReference: includeReference).filter { $0 != "14.0.0" }.map { version -> (version: String, supportsVideo: Bool) in
             return (version, true)
         })
         return result
