@@ -5,7 +5,7 @@ import NGLogging
 private let logTag = extractNameFromPath(#file)
 
 // Only RFC 3986 unreserved characters survive unescaped. `urlQueryAllowed` keeps `&`, `+` and `=`,
-// which the endpoint would then read as query syntax instead of as part of the text.
+// which the endpoint would then read as form syntax instead of as part of the text.
 private let unreservedCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
 
 struct GoogleTranslationEngine: TranslationEngine {}
@@ -17,11 +17,11 @@ extension GoogleTranslationEngine {
         from sourceLanguage: String?,
         to targetLanguage: String
     ) async throws -> String {
-        let url = try makeUrl(
+        let request = try makeRequest(
             text: text,
-            targetLanguage: googleLanguageCode(targetLanguage)
+            targetLanguage: targetLanguage
         )
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             throw UnexpectedError()
         }
@@ -30,6 +30,30 @@ extension GoogleTranslationEngine {
             throw UnexpectedError()
         }
         return translation
+    }
+
+    // The text goes in the body: the endpoint answers HTTP 400 to a URL over 16 KB, and percent-encoding
+    // makes six characters of each Cyrillic letter, so a Russian message of about 3,100 characters was over it.
+    func makeRequest(
+        text: String,
+        targetLanguage: String
+    ) throws -> URLRequest {
+        let query = try [
+            "client=gtx",
+            "sl=auto",
+            "tl=\(percentEncoded(googleLanguageCode(targetLanguage)))",
+            "dt=t",
+        ].joined(separator: "&")
+        let url = try URL(string: "https://translate.googleapis.com/translate_a/single?\(query)").unwrap()
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.httpBody = try Data("q=\(percentEncoded(text))".utf8)
+        request.setValue(
+            "application/x-www-form-urlencoded; charset=utf-8",
+            forHTTPHeaderField: "Content-Type"
+        )
+        return request
     }
 }
 
@@ -44,20 +68,6 @@ private extension GoogleTranslationEngine {
             // Google takes base codes for everything but Chinese: https://cloud.google.com/translate/docs/languages
             return baseLanguageCode(code)
         }
-    }
-
-    func makeUrl(
-        text: String,
-        targetLanguage: String
-    ) throws -> URL {
-        let query = try [
-            "client=gtx",
-            "sl=auto",
-            "tl=\(percentEncoded(targetLanguage))",
-            "dt=t",
-            "q=\(percentEncoded(text))",
-        ].joined(separator: "&")
-        return try URL(string: "https://translate.googleapis.com/translate_a/single?\(query)").unwrap()
     }
 
     // Shape: [[["translated", "source", …], …], …]. Longer input comes back split into one chunk
