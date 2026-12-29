@@ -27,7 +27,7 @@ func translationEngineOrder(
         return [.onDevice, .google]
     case .supported:
         // Google first: Apple's download sheet may only ever replace an error, never a working translation.
-        return [.google, .onDevice]
+        return [.google, .onDeviceWithDownload]
     case .unsupported:
         return [.google]
     @unknown default:
