@@ -1,3 +1,5 @@
+load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
+load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl", "ios_test_runner")
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
 swift_library(
@@ -16,6 +18,35 @@ swift_library(
         "//Nicegram/NGAppCache:NGAppCache",
         "@swiftpkg_nicegram_assistant_ios//:NGCore",
         "@swiftpkg_nicegram_assistant_ios//:FeatBilling"
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
+swift_library(
+    name = "NGDataTestsLib",
+    testonly = True,
+    srcs = glob([
+        "Tests/**/*.swift",
+    ]),
+    deps = [
+        ":NGData",
+    ],
+)
+
+ios_test_runner(
+    name = "NGDataTestRunner",
+    device_type = "iPhone 17",
+    os_version = "26.5",
+)
+
+ios_unit_test(
+    name = "NGDataTests",
+    minimum_os_version = "15.0",
+    runner = ":NGDataTestRunner",
+    deps = [
+        ":NGDataTestsLib",
     ],
     visibility = [
         "//visibility:public",
