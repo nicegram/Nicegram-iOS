@@ -5,6 +5,8 @@ public extension EngineRawMessage {
         (transcribedText() ?? "")
             .appending("\n")
             .appending(text)
+            .appending("\n")
+            .appending(richText() ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
@@ -17,5 +19,13 @@ private extension EngineRawMessage {
             }
         }
         return nil
+    }
+
+    // A message with a list, a heading or a table has an empty `text`: all of its content is in the page.
+    func richText() -> String? {
+        let attribute = attributes
+            .compactMap { $0 as? RichTextMessageAttribute }
+            .first
+        return attribute.map { ($0.fullInstantPage ?? $0.instantPage).textToTranslate() }
     }
 }

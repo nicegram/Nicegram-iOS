@@ -460,6 +460,12 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
         if richText != nil && !skipText {
             result.append((message, ChatMessageRichDataBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
             needReactions = false
+            
+            // Fork change Translate, the translation is the message's text: it goes under the rich content it translates
+            if message.hasNicegramTranslation(), let textIndex = result.lastIndex(where: { $0.1 == ChatMessageTextBubbleContentNode.self }) {
+                result.append(result.remove(at: textIndex))
+            }
+            //
         }
         
         if message.adAttribute != nil {
