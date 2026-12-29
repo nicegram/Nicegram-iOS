@@ -48,6 +48,7 @@ extension GoogleTranslationEngine {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
+        request.timeoutInterval = translationTimeLimit
         request.httpBody = try Data("q=\(percentEncoded(text))".utf8)
         request.setValue(
             "application/x-www-form-urlencoded; charset=utf-8",

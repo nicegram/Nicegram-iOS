@@ -16,6 +16,12 @@ final class GoogleTranslationRequestTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(request.url).absoluteString.utf8.count, 200)
     }
 
+    func testTheRequestHasTheTimeLimit() throws {
+        let request = try self.engine.makeRequest(text: "text", targetLanguage: "en")
+
+        XCTAssertEqual(request.timeoutInterval, 15.0)
+    }
+
     func testTheBodyCarriesTheWholeText() throws {
         let long = String(repeating: "Сегодня хорошая погода. ", count: 170)
         for text in [long, "50% & more + a gift = 100? #sale", "Привет.\n\nКак дела? 🙂"] {

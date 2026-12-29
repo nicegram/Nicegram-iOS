@@ -35,6 +35,8 @@ swift_library(
     ]),
     deps = [
         ":NGTranslate",
+        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+        "//submodules/TelegramCore:TelegramCore",
     ],
 )
 
