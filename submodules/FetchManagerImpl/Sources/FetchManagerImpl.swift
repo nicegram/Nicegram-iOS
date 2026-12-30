@@ -7,14 +7,6 @@ import AccountContext
 import UniversalMediaPlayer
 import RangeSet
 
-// Nicegram downloading feature
-import NGCore
-import NGCoreUI
-import NGData
-import SaveToCameraRoll
-import UIKit
-//
-
 public struct FetchManagerLocationEntryId: Hashable {
     public let location: FetchManagerLocation
     public let resourceId: MediaResourceId
@@ -49,7 +41,7 @@ private final class FetchManagerLocationEntry {
     var userInitiated: Bool = false
     var storeToDownloadsPeerId: EnginePeer.Id?
     // Fork change SavingToGallery
-    var shouldSave: Bool = false
+    let saveVideo = Atomic<SaveDownloadedVideo?>(value: nil)
     //
     let references = Bag<FetchManagerPriority>()
     let ranges = Bag<RangeSet<Int64>>()
@@ -161,8 +153,7 @@ private final class FetchManagerCategoryContext {
         return Array(self.entries.values)
     }
     
-    // Nicegram downloading feature
-    func withEntry(id: FetchManagerLocationEntryId, accountContext: AccountContext?, shouldSave: Bool = false, takeNew: (() -> (AnyMediaReference?, MediaResourceReference, MediaResourceStatsCategory, Int32))?, _ f: (FetchManagerLocationEntry) -> Void) {
+    func withEntry(id: FetchManagerLocationEntryId, takeNew: (() -> (AnyMediaReference?, MediaResourceReference, MediaResourceStatsCategory, Int32))?, _ f: (FetchManagerLocationEntry) -> Void) {
         let entry: FetchManagerLocationEntry
         let previousPriorityKey: FetchManagerPriorityKey?
         
@@ -212,8 +203,7 @@ private final class FetchManagerCategoryContext {
         var activeContextsUpdated = false
         let _ = activeContextsUpdated
         
-        // Nicegram downloading feature
-        if self.maybeFindAndActivateNewTopEntry(accountContext: accountContext, shouldSave: shouldSave) {
+        if self.maybeFindAndActivateNewTopEntry() {
             activeContextsUpdated = true
         }
         
@@ -317,8 +307,7 @@ private final class FetchManagerCategoryContext {
         self.activeEntriesUpdated()
     }
     
-    // Nicegram downloading feature
-    func maybeFindAndActivateNewTopEntry(accountContext: AccountContext?, shouldSave: Bool = false) -> Bool {
+    func maybeFindAndActivateNewTopEntry() -> Bool {
         if self.topEntryIdAndPriority == nil && !self.entries.isEmpty {
             var topEntryIdAndPriority: (FetchManagerLocationEntryId, FetchManagerPriorityKey)?
             for (id, entry) in self.entries {
@@ -445,6 +434,11 @@ private final class FetchManagerCategoryContext {
                                 let _ = addRecentDownloadItem(postbox: postbox, item: RecentDownloadItem(messageId: messageId, resourceId: entry.resourceReference.resource.id.stringRepresentation, timestamp: Int32(Date().timeIntervalSince1970), isSeen: false)).start()
                             }
                             
+                            // Fork change SavingToGallery, before Telegram's auto-save: the queue saves a video once
+                            if let mediaReference = entry.mediaReference, let saveVideo = entry.saveVideo.swap(nil), saveVideo(userLocation, mediaReference) {
+                                return .single(type)
+                            }
+                            //
                             if let storeManager = storeManager, let mediaReference = entry.mediaReference, case .remote = type, let peerId = entry.storeToDownloadsPeerId {
                                 return storeDownloadedMedia(storeManager: storeManager, media: mediaReference, peerId: peerId)
                                 |> castError(FetchResourceError.self)
@@ -452,23 +446,6 @@ private final class FetchManagerCategoryContext {
                                 }
                                 |> then(.single(type))
                             }
-                            // Nicegram downloading feature
-                            if let mediaReference = entry.mediaReference,
-                                let context = accountContext,
-                                NGSettings.shouldDownloadVideo,
-                                // Fork change SavingToGallery: 'shouldSave' comes from the request that started this entry, maybe one for another video
-                                entry.shouldSave,
-                                shouldSave {
-                                // Fork change SavingToGallery
-                                let _ = (saveDownloadedVideo(context: context, userLocation: userLocation, mediaReference: mediaReference)
-                                         |> deliverOnMainQueue).start(completed: {
-                                    Task { @MainActor in
-                                        try? await Task.sleep(seconds: 0.2)
-                                        Toasts.show(.success(title: "The video is downloaded to your phone gallery"))
-                                    }
-                                })
-                            }
-                            //
                             return .single(type)
                         }
                         |> deliverOnMainQueue).start(next: { _ in
@@ -498,8 +475,7 @@ private final class FetchManagerCategoryContext {
         return nil
     }
     
-    // Nicegram downloading feature
-    func cancelEntry(_ entryId: FetchManagerLocationEntryId, isCompleted: Bool, accountContext: AccountContext?) {
+    func cancelEntry(_ entryId: FetchManagerLocationEntryId, isCompleted: Bool) {
         var id: FetchManagerLocationEntryId = entryId
         if self.entries[id] == nil {
             for (key, _) in self.entries {
@@ -549,16 +525,14 @@ private final class FetchManagerCategoryContext {
             self.topEntryIdAndPriority = nil
         }
         
-        // Nicegram downloading feature
-        if self.maybeFindAndActivateNewTopEntry(accountContext: accountContext) {
+        if self.maybeFindAndActivateNewTopEntry() {
             activeContextsUpdated = true
         }
         
         self.activeEntriesUpdated()
     }
     
-    // Nicegram downloading feature
-    func toggleEntryPaused(_ entryId: FetchManagerLocationEntryId, isPaused: Bool, accountContext: AccountContext?) -> Bool {
+    func toggleEntryPaused(_ entryId: FetchManagerLocationEntryId, isPaused: Bool) -> Bool {
         var id: FetchManagerLocationEntryId = entryId
         if self.entries[id] == nil {
             for (key, _) in self.entries {
@@ -598,8 +572,7 @@ private final class FetchManagerCategoryContext {
                 }
             }
             
-            // Nicegram downloading feature
-            let _ = self.maybeFindAndActivateNewTopEntry(accountContext: accountContext)
+            let _ = self.maybeFindAndActivateNewTopEntry()
             self.activeEntriesUpdated()
             
             return entry.isPaused
@@ -608,8 +581,7 @@ private final class FetchManagerCategoryContext {
         }
     }
     
-    // Nicegram downloading feature
-    func raiseEntryPriority(_ entryId: FetchManagerLocationEntryId, accountContext: AccountContext?) {
+    func raiseEntryPriority(_ entryId: FetchManagerLocationEntryId) {
         var id: FetchManagerLocationEntryId = entryId
         if self.entries[id] == nil {
             for (key, _) in self.entries {
@@ -631,8 +603,7 @@ private final class FetchManagerCategoryContext {
             }
         }
         
-        // Nicegram downloading feature
-        self.withEntry(id: id, accountContext: accountContext, takeNew: nil, { entry in
+        self.withEntry(id: id, takeNew: nil, { entry in
             if entry.userInitiatedPriorityIndices.last == topUserInitiatedPriority {
                 return
             }
@@ -772,8 +743,7 @@ public final class FetchManagerImpl: FetchManager {
                         return
                     }
                     strongSelf.withCategoryContext(key, { context in
-                        // Nicegram downloading feature
-                        context.cancelEntry(id, isCompleted: true, accountContext: nil)
+                        context.cancelEntry(id, isCompleted: true)
                     })
                 }
             }, activeEntriesUpdated: { [weak self] in
@@ -810,8 +780,8 @@ public final class FetchManagerImpl: FetchManager {
         }
     }
     
-    // Nicegram downloading feature, 'accountContext, shouldSave' params added
-    public func interactivelyFetched(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, mediaReference: AnyMediaReference?, resourceReference: MediaResourceReference, ranges: RangeSet<Int64>, statsCategory: MediaResourceStatsCategory, elevatedPriority: Bool, userInitiated: Bool, priority: FetchManagerPriority = .userInitiated, storeToDownloadsPeerId: EnginePeer.Id?, accountContext: AccountContext?, shouldSave: Bool = false) -> Signal<Void, NoError> {
+    // Fork change SavingToGallery, 'saveVideo' param added. The FetchManager protocol's method is in FetchManagerImpl+SavingToGallery.swift
+    func interactivelyFetched(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, mediaReference: AnyMediaReference?, resourceReference: MediaResourceReference, ranges: RangeSet<Int64>, statsCategory: MediaResourceStatsCategory, elevatedPriority: Bool, userInitiated: Bool, priority: FetchManagerPriority = .userInitiated, storeToDownloadsPeerId: EnginePeer.Id?, saveVideo: SaveDownloadedVideo?) -> Signal<Void, NoError> {
         let queue = self.queue
         return Signal { [weak self] subscriber in
             if let strongSelf = self {
@@ -823,8 +793,7 @@ public final class FetchManagerImpl: FetchManager {
                 var assignedRangeIndex: Int?
                 
                 strongSelf.withCategoryContext(category, { context in
-                    // Nicegram downloading feature
-                    context.withEntry(id: FetchManagerLocationEntryId(location: location, resourceId: resourceReference.resource.id, locationKey: locationKey), accountContext: accountContext, shouldSave: shouldSave, takeNew: { return (mediaReference, resourceReference, statsCategory, strongSelf.takeNextEpisodeId()) }, { entry in
+                    context.withEntry(id: FetchManagerLocationEntryId(location: location, resourceId: resourceReference.resource.id, locationKey: locationKey), takeNew: { return (mediaReference, resourceReference, statsCategory, strongSelf.takeNextEpisodeId()) }, { entry in
                         assignedEpisode = entry.episode
                         if userInitiated {
                             entry.userInitiated = true
@@ -835,8 +804,8 @@ public final class FetchManagerImpl: FetchManager {
                             entry.storeToDownloadsPeerId = peerId
                         }
                         // Fork change SavingToGallery
-                        if shouldSave {
-                            entry.shouldSave = true
+                        if let saveVideo = saveVideo {
+                            let _ = entry.saveVideo.swap(saveVideo)
                         }
                         //
                         assignedReferenceIndex = entry.references.add(priority)
@@ -861,8 +830,7 @@ public final class FetchManagerImpl: FetchManager {
                     queue.async {
                         if let strongSelf = self {
                             strongSelf.withCategoryContext(category, { context in
-                                // Nicegram downloading feature
-                                context.withEntry(id: FetchManagerLocationEntryId(location: location, resourceId: resourceReference.resource.id, locationKey: locationKey), accountContext: accountContext, shouldSave: shouldSave, takeNew: nil, { entry in
+                                context.withEntry(id: FetchManagerLocationEntryId(location: location, resourceId: resourceReference.resource.id, locationKey: locationKey), takeNew: nil, { entry in
                                     if entry.episode == assignedEpisode {
                                         if let assignedReferenceIndex = assignedReferenceIndex {
                                             let previousCount = entry.references.copyItems().count
@@ -900,8 +868,7 @@ public final class FetchManagerImpl: FetchManager {
     public func cancelInteractiveFetches(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: MediaResource) {
         self.queue.async {
             self.withCategoryContext(category, { context in
-                // Nicegram downloading feature
-                context.cancelEntry(FetchManagerLocationEntryId(location: location, resourceId: resource.id, locationKey: locationKey), isCompleted: false, accountContext: nil)
+                context.cancelEntry(FetchManagerLocationEntryId(location: location, resourceId: resource.id, locationKey: locationKey), isCompleted: false)
             })
             
             self.postbox.mediaBox.cancelInteractiveResourceFetch(resource)
@@ -913,8 +880,7 @@ public final class FetchManagerImpl: FetchManager {
             var removeCategories: [FetchManagerCategory] = []
             for (category, categoryContext) in self.categoryContexts {
                 if let id = categoryContext.getEntryId(resourceId: resourceId) {
-                    // Nicegram downloading feature
-                    categoryContext.cancelEntry(id, isCompleted: false, accountContext: nil)
+                    categoryContext.cancelEntry(id, isCompleted: false)
                     if categoryContext.isEmpty {
                         removeCategories.append(category)
                     }
@@ -933,8 +899,7 @@ public final class FetchManagerImpl: FetchManager {
         self.queue.async {
             for (_, categoryContext) in self.categoryContexts {
                 if let id = categoryContext.getEntryId(resourceId: resourceId) {
-                    // Nicegram downloading feature
-                    if categoryContext.toggleEntryPaused(id, isPaused: isPaused, accountContext: nil) {
+                    if categoryContext.toggleEntryPaused(id, isPaused: isPaused) {
                         self.postbox.mediaBox.cancelInteractiveResourceFetch(resourceId: MediaResourceId(resourceId))
                     }
                 }
@@ -946,8 +911,7 @@ public final class FetchManagerImpl: FetchManager {
         self.queue.async {
             for (_, categoryContext) in self.categoryContexts {
                 if let id = categoryContext.getEntryId(resourceId: resourceId) {
-                    // Nicegram downloading feature
-                    categoryContext.raiseEntryPriority(id, accountContext: nil)
+                    categoryContext.raiseEntryPriority(id)
                 }
             }
         }
