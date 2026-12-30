@@ -1152,7 +1152,7 @@ public final class PresentationCallImpl: PresentationCall {
                                         sharedAudioContext: self.sharedAudioContext
                                     )
                                     // Nicegram NCG-5828 call recording
-                                    conferenceCallContext.callRecorder.updateCall(CallRecordable(conferenceCallContext))
+                                    conferenceCallContext.callRecorder.updateCall(CallRecordable(conferenceCallContext, sourceCall: self))
                                     //
                                     self.conferenceCallContext = conferenceCallContext
                                     
