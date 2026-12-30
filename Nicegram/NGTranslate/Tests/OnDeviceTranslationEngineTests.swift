@@ -14,7 +14,11 @@ final class OnDeviceTranslationEngineTests: XCTestCase {
         engineExperimentalInternalTranslationService = TranslationServiceStub(answer: .never())
 
         do {
-            let translation = try await OnDeviceTranslationEngine(timeLimit: 0.05).translate("Привет", from: "ru", to: "en")
+            let translation = try await OnDeviceTranslationEngine(timeLimit: 0.05).translate(
+                "Привет",
+                from: "ru",
+                to: "en"
+            )
             XCTFail("Got \(translation)")
         } catch {}
     }
@@ -22,9 +26,25 @@ final class OnDeviceTranslationEngineTests: XCTestCase {
     func testAnAnswerWithinTheLimitIsTheTranslation() async throws {
         engineExperimentalInternalTranslationService = TranslationServiceStub(answer: .single([AnyHashable(0): "Hello"]))
 
-        let translation = try await OnDeviceTranslationEngine(timeLimit: 5.0).translate("Привет", from: "ru", to: "en")
+        let translation = try await OnDeviceTranslationEngine(timeLimit: 5.0).translate(
+            "Привет",
+            from: "ru",
+            to: "en"
+        )
 
         XCTAssertEqual(translation, "Hello")
+    }
+
+    func testOnlyTheDownloadWaitsWithoutALimit() {
+        XCTAssertEqual(self.timeLimit(of: .onDevice), 15.0)
+        XCTAssertEqual(self.timeLimit(of: .onDeviceWithDownload), .some(nil))
+    }
+}
+
+private extension OnDeviceTranslationEngineTests {
+    // `nil` is another engine, `.some(nil)` is this one without a limit.
+    func timeLimit(of kind: TranslationEngineKind) -> Double?? {
+        (kind.toEngine() as? OnDeviceTranslationEngine).map { $0.timeLimit }
     }
 }
 
@@ -35,7 +55,11 @@ private final class TranslationServiceStub: ExperimentalInternalTranslationServi
         self.answer = answer
     }
 
-    func translate(texts: [AnyHashable: String], fromLang: String, toLang: String) -> Signal<[AnyHashable: String]?, NoError> {
+    func translate(
+        texts: [AnyHashable: String],
+        fromLang: String,
+        toLang: String
+    ) -> Signal<[AnyHashable: String]?, NoError> {
         self.answer
     }
 }

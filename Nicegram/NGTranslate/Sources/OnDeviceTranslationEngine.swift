@@ -3,7 +3,7 @@ import SwiftSignalKit
 import TelegramCore
 
 struct OnDeviceTranslationEngine: TranslationEngine {
-    // `nil` waits as long as the system does.
+    // For a text of a message's length; a longer page gets it once per such part. `nil` waits as long as the system does.
     let timeLimit: Double?
 }
 
@@ -25,7 +25,7 @@ extension OnDeviceTranslationEngine {
                 toLang: target
             )
             |> timeout(
-                timeLimit,
+                timeLimit.map { $0 * Double(text.translationParts().count) },
                 queue: .mainQueue(),
                 alternate: .single(nil)
             )

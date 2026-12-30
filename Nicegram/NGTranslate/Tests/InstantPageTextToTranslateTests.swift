@@ -37,16 +37,6 @@ final class InstantPageTextToTranslateTests: XCTestCase {
     }
 
     func testAQuoteASpoilerSectionAndATableAreNotLost() {
-        let row = InstantPageTableRow(cells: ["Name", "Price"].map {
-            InstantPageTableCell(
-                text: .plain($0),
-                header: true,
-                alignment: .left,
-                verticalAlignment: .top,
-                colspan: 1,
-                rowspan: 1
-            )
-        })
         let text = self.text(of: [
             .blockQuote(
                 blocks: [.paragraph(.plain("Quote"))],
@@ -58,16 +48,18 @@ final class InstantPageTextToTranslateTests: XCTestCase {
                 blocks: [.paragraph(.plain("Hidden"))],
                 expanded: false
             ),
-            .table(
-                title: .empty,
-                rows: [row],
-                bordered: true,
-                striped: false,
-                compact: false
-            ),
+            self.table([["Name", "Price"]]),
         ])
 
         XCTAssertEqual(text, "Quote\nAuthor\nMore\nHidden\nName | Price")
+    }
+
+    func testAnEmptyCellKeepsItsPlaceInTheRow() {
+        let text = self.text(of: [
+            self.table([["", "Mon", "Tue"], ["Open", nil, "10"], [nil, " ", ""]]),
+        ])
+
+        XCTAssertEqual(text, " | Mon | Tue\nOpen |  | 10")
     }
 
     func testTheCaptionOfAMapIsNotLost() {
@@ -100,6 +92,27 @@ private extension InstantPageTextToTranslateTests {
         ordered: Bool
     ) -> InstantPageBlock {
         .list(items: items, ordered: ordered)
+    }
+
+    func table(_ rows: [[String?]]) -> InstantPageBlock {
+        .table(
+            title: .empty,
+            rows: rows.map { cells in
+                InstantPageTableRow(cells: cells.map { text in
+                    InstantPageTableCell(
+                        text: text.map { .plain($0) },
+                        header: false,
+                        alignment: .left,
+                        verticalAlignment: .top,
+                        colspan: 1,
+                        rowspan: 1
+                    )
+                })
+            },
+            bordered: true,
+            striped: false,
+            compact: false
+        )
     }
 
     func text(of blocks: [InstantPageBlock]) -> String {

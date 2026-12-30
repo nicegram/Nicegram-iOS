@@ -8300,14 +8300,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             //            let locale = presentationData.strings.baseLanguageCode
             //            var title = l("Messages.Translate")
-            let textToTranslate = message.textToTranslate()
             if message.hasNicegramTranslation() {
                 message.removeNicegramTranslation(context: context)
             } else {
                 let toLang = getPreferredTranslationTargetLanguage(presentationData)
-                // Nicegram Translate, gtranslate replaced with nicegramTranslate
-                let _ = (nicegramTranslate(
-                    textToTranslate,
+                let _ = (message.nicegramTranslation(
+                    context: context,
                     toLang: toLang
                 ) |> deliverOnMainQueue).start(next: { translated in
                     message.addNicegramTranslation(

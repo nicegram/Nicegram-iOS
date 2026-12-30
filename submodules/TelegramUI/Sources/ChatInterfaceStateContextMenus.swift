@@ -2353,9 +2353,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             //
             
             // Nicegram Translate
-            let textToTranslate = message.textToTranslate()
             if !isSecretChat,
-               !textToTranslate.isEmpty {
+               !message.textToTranslate().isEmpty {
                 var title = l("Messages.Translate")
                 if message.hasNicegramTranslation() {
                     title = l("Messages.UndoTranslate")
@@ -2369,8 +2368,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         )
                     } else {
                         let toLang = getPreferredTranslationTargetLanguage(presentationData)
-                        let _ = (nicegramTranslate(
-                            textToTranslate,
+                        let _ = (message.nicegramTranslation(
+                            context: context,
                             toLang: toLang
                         ) |> deliverOnMainQueue).start(next: { translated in
                             message.addNicegramTranslation(

@@ -2,7 +2,8 @@ import Foundation
 import TelegramCore
 
 extension InstantPage {
-    // `InstantPage.plainText` is made for drafts and has no lists, headings or tables.
+    // `InstantPage.plainText` is made for drafts and has no lists, headings or tables. Telegram's own
+    // `instantPageTranslationText` reads the same blocks, but it is made for language detection: it has no list marks.
     func textToTranslate() -> String {
         blocks.textLines().joined(separator: "\n")
     }
@@ -25,6 +26,7 @@ private extension InstantPageBlock {
              let .preformatted(text, _),
              let .subheader(text),
              let .subtitle(text),
+             let .thinking(text),
              let .title(text):
             return text.textLines()
         case let .blockQuote(blocks, caption, _):
@@ -51,7 +53,15 @@ private extension InstantPageBlock {
              let .video(_, caption, _, _, _),
              let .webEmbed(_, _, _, caption, _, _, _):
             return caption.text.textLines()
-        default:
+        // Listed one by one, so that a new kind of block does not compile until it is decided on.
+        case .anchor,
+             .authorDate,
+             .buttonRow,
+             .channelBanner,
+             .divider,
+             .formula,
+             .relatedArticles,
+             .unsupported:
             return []
         }
     }
@@ -98,16 +108,20 @@ private extension InstantPageListItem {
 }
 
 private extension InstantPageTableRow {
+    // An empty cell keeps its place: without it the next ones would move under other columns.
     func textLine() -> String? {
-        let texts = cells
-            .flatMap { $0.text?.textLines() ?? [] }
-        return texts.isEmpty ? nil : texts.joined(separator: " | ")
+        let texts = cells.map { $0.text?.trimmedText() ?? "" }
+        return texts.contains { !$0.isEmpty } ? texts.joined(separator: " | ") : nil
     }
 }
 
 private extension RichText {
     func textLines() -> [String] {
-        let text = plainText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = trimmedText()
         return text.isEmpty ? [] : [text]
+    }
+
+    func trimmedText() -> String {
+        plainText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

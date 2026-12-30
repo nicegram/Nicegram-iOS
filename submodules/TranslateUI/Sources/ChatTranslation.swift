@@ -404,6 +404,11 @@ private func chatTranslationLocationState(context: AccountContext, peerId: Engin
                             var fromLangs: [String: Int] = [:]
                             var count = 0
                             for message in messages {
+                                // Fork change Translate: the text of a rich message is our translation, not the chat's language
+                                if message.richText != nil {
+                                    continue
+                                }
+                                //
                                 if message.effectivelyIncoming(context.account.peerId), message.text.count >= 10 {
                                     if let summaryAttribute = message.attributes.first(where: { $0 is SummarizationMessageAttribute }) as? SummarizationMessageAttribute, !summaryAttribute.fromLang.isEmpty {
                                         let fromLang = normalizeTranslationLanguage(summaryAttribute.fromLang)
