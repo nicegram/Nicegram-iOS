@@ -64,6 +64,42 @@ final class SaveToPhotosTests: XCTestCase {
         XCTAssertEqual(outcome.presentedErrors, [.notSaved])
     }
 
+    /// A download status that came after the whole file replaced the running save, and a saved asset ended as an error.
+    func testNothingComesAfterTheWholeFile() {
+        let states = ValuePipe<(FetchMediaDataState, Bool)>()
+        var events: [String] = []
+        let disposable = (states.signal()
+        |> endWithWholeFile()).start(
+            next: { state, _ in
+                switch state {
+                case let .data(data):
+                    events.append(data.isComplete ? "whole" : "part")
+                case let .progress(value):
+                    events.append("\(value)")
+                }
+            },
+            completed: { events.append("end") }
+        )
+
+        states.putNext((.progress(0.5), false))
+        states.putNext((data(isComplete: false), false))
+        states.putNext((data(isComplete: true), false))
+        states.putNext((.progress(1.0), false))
+        disposable.dispose()
+
+        XCTAssertEqual(events, ["0.5", "part", "whole", "end"])
+    }
+
+    private func data(isComplete: Bool) -> FetchMediaDataState {
+        .data(
+            EngineMediaResource.ResourceData(
+                path: "",
+                availableSize: 0,
+                isComplete: isComplete
+            )
+        )
+    }
+
     private func outcome(
         isAssetSaved: Bool,
         signal: Signal<Float, SaveToCameraRollError>
