@@ -19,6 +19,8 @@ public extension CallRecordable {
                     false
                 }
             },
+            // `state` reports the end only after the server's answer; the next call can start before that.
+            callEnded: call.hungUpPromise.get(),
             callTitle: { [weak call] in
                 do {
                     let peer: EnginePeer

@@ -23,10 +23,12 @@ public class CallRecorder: ObservableObject {
     //  MARK: - Internal Properties
     
     var call: CallRecordable?
+    var isCallEnded = false
     
     let partLength: TimeInterval = 30 * .minute
     var partNumber = 1
     var partsTimer: AnyCancellable?
+    var callEndSubscription: AnyCancellable?
     
     let log = Log(category: "call-recorder")
     
@@ -42,10 +44,26 @@ public extension CallRecorder {
         let isInitial = (self.call == nil)
         
         self.call = call
+        self.isCallEnded = false
+        
+        // The next group call can reuse this call's audio device, and nothing there stops a recording it did not start.
+        self.callEndSubscription = call.callEnded
+            .toPublisher()
+            .filter { $0 }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                isCallEnded = true
+                if state.is(\.recording) {
+                    endRecording()
+                }
+            }
         
         if isInitial, NGSettings.recordAllCalls {
             _ = Task {
                 try await waitForCallActive()
+                // Checked here because Premium and the setting can change while the call waits for an answer, and a call can
+                // end before this task goes on.
+                guard !isCallEnded, CallRecordingPolicy.current.startsAutomatically else { return }
                 trackCallRecorderEvent(.startAuto)
                 startRecordCall()
             }
@@ -53,6 +71,7 @@ public extension CallRecorder {
     }
     
     func onStartClick() {
+        guard !isCallEnded, CallRecordingPolicy.current.canStart else { return }
         trackCallRecorderEvent(.start)
         startRecordCall()
     }
@@ -93,17 +112,21 @@ extension CallRecorder {
     }
     
     func stopRecordCall() {
-        self.partNumber = 1
-        self.partsTimer = nil
-        self.state = .notRecording
-        
-        stopRecordAudioDevice()
-        
+        // The confirmation can stay open past the end of the call, and the device can then belong to the next one.
+        guard state.is(\.recording) else { return }
+        endRecording()
         trackCallRecorderEvent(.end)
     }
 }
 
 private extension CallRecorder {
+    func endRecording() {
+        self.partsTimer = nil
+        self.state = .notRecording
+        
+        stopRecordAudioDevice()
+    }
+    
     func startRecordAudioDevice() {
         guard let audioDevice = call?.audioDevice else {
             log("audio device not found (start)")

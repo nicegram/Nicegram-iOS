@@ -4,10 +4,18 @@ import SwiftSignalKit
 import TelegramCore
 
 public extension CallRecordable {
-    convenience init(_ call: PresentationGroupCallImpl) {
+    /// `sourceCall` is the one-to-one call that an inline conference carries. It can end while the conference stays.
+    convenience init(
+        _ call: PresentationGroupCallImpl,
+        sourceCall: PresentationCallImpl? = nil
+    ) {
         let context = call.accountContext
         let peerId = call.peerId
         let summaryState = call.summaryState
+        
+        // `hungUpPromise` has no value until the call ends.
+        let sourceCallEnded = Signal<Bool, NoError>.single(false)
+        |> then(sourceCall?.hungUpPromise.get() ?? .complete())
         
         self.init(
             accountContext: context,
@@ -21,6 +29,8 @@ public extension CallRecordable {
                     false
                 }
             },
+            callEnded: combineLatest(call.canBeRemoved, sourceCallEnded)
+            |> map { $0 || $1 },
             callTitle: {
                 let title = try? await CallTitleProvider(
                     context: context,
