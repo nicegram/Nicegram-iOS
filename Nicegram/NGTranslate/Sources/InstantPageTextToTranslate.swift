@@ -32,9 +32,8 @@ private extension InstantPageBlock {
         case let .pullQuote(text, caption):
             return text.textLines() + caption.textLines()
         case let .list(items, ordered):
-            return items.enumerated().flatMap { index, item in
-                item.textLines(marker: ordered ? "\(index + 1). " : "• ")
-            }
+            let markers = items.markers(ordered: ordered)
+            return zip(items, markers).flatMap { $0.textLines(marker: $1) }
         case let .table(title, rows, _, _, _):
             return title.textLines() + rows.compactMap { $0.textLine() }
         case let .details(title, blocks, _):
@@ -42,15 +41,40 @@ private extension InstantPageBlock {
         case let .cover(block):
             return block.textLines()
         case let .collage(items, caption),
+             let .postEmbed(_, _, _, _, _, items, caption),
              let .slideshow(items, caption):
             return items.textLines() + caption.text.textLines()
         case let .audio(_, caption),
              let .document(_, caption),
              let .image(_, caption, _, _, _),
-             let .video(_, caption, _, _, _):
+             let .map(_, _, _, _, caption),
+             let .video(_, caption, _, _, _),
+             let .webEmbed(_, _, _, caption, _, _, _):
             return caption.text.textLines()
         default:
             return []
+        }
+    }
+}
+
+private extension [InstantPageListItem] {
+    // The same marks as in the bubble: a list that has its own numbers can start at any of them and skip some.
+    func markers(ordered: Bool) -> [String] {
+        let hasNumbers = contains { $0.checked == nil && $0.num?.isEmpty == false }
+        return enumerated().map { index, item in
+            if let checked = item.checked {
+                return checked ? "☑ " : "☐ "
+            }
+            guard ordered else {
+                return "• "
+            }
+            guard hasNumbers else {
+                return "\(index + 1). "
+            }
+            guard let number = item.num, !number.isEmpty else {
+                return ""
+            }
+            return "\(number). "
         }
     }
 }

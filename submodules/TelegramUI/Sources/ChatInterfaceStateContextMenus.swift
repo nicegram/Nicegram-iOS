@@ -1541,7 +1541,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 // automatic translation the bubble may show), and Translate opens the sheet with the page itself so the
                 // translation keeps its formatting.
                 var translationText = messageText
-                let richTranslationPage = richMessageTranslationPage(messageText: messageText, richText: message.attributes.first(where: { $0 is RichTextMessageAttribute }) as? RichTextMessageAttribute)
+                // Fork change Translate, the text of a rich message can only be our translation: the page is what gets translated
+                let richTranslationPage = richMessageTranslationPage(messageText: message.hasNicegramTranslation() ? "" : messageText, richText: message.attributes.first(where: { $0 is RichTextMessageAttribute }) as? RichTextMessageAttribute)
                 if let richTranslationPage {
                     translationText = instantPageTranslationText(richTranslationPage)
                 }
