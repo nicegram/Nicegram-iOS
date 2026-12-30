@@ -1,5 +1,4 @@
 import AccountContext
-import Postbox
 import SaveToCameraRoll
 import SwiftSignalKit
 import TelegramCore
@@ -14,9 +13,7 @@ func saveDownloadedVideo(
     guard case let .peer(peerId) = userLocation else {
         return .fail(.notSaved)
     }
-    return context.account.postbox.transaction { transaction in
-        transaction.allowsSavingToGallery(fromChat: peerId)
-    }
+    return context.engine.allowsSavingToGallery(fromChat: peerId)
     |> castError(SaveToCameraRollError.self)
     |> mapToSignal { isAllowed in
         guard isAllowed else {
