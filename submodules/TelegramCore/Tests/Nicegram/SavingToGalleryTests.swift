@@ -97,6 +97,39 @@ final class SavingToGalleryTests: XCTestCase {
         XCTAssertTrue(try self.allowsSaving(from: self.user()))
         XCTAssertTrue(try self.allowsSaving(from: nil))
     }
+    
+    // MARK: - Telegram's auto-save
+    
+    func testAutoSaveKeepsAnOrdinaryVideo() throws {
+        for chat in [self.user(), self.group(), self.channel()] as [Peer] {
+            XCTAssertTrue(try self.allowsAutoSaving(of: self.message(from: chat)), "\(chat.id)")
+        }
+    }
+    
+    func testAutoSaveAsksTheChat() throws {
+        for flags in [.copyProtectionEnabled, .myCopyProtectionEnabled] as [CachedUserFlags] {
+            let isAllowed = try self.allowsAutoSaving(
+                of: self.message(),
+                userFlags: flags
+            )
+            XCTAssertFalse(isAllowed, "\(flags)")
+        }
+        // The message is not stored: only the chat can refuse.
+        for chat in [self.group(flags: .copyProtectionEnabled), self.channel(flags: .copyProtectionEnabled)] as [Peer] {
+            let isAllowed = try self.allowsAutoSaving(
+                of: self.message(from: chat),
+                isStored: false
+            )
+            XCTAssertFalse(isAllowed, "\(chat.id)")
+        }
+    }
+    
+    func testAutoSaveAsksTheMessage() throws {
+        let protected = self.message(flags: [.Incoming, .CopyProtected])
+        XCTAssertFalse(try self.allowsAutoSaving(of: protected))
+        let timed = self.message(attributes: [AutoclearTimeoutMessageAttribute(timeout: 30, countdownBeginTime: nil)])
+        XCTAssertFalse(try self.allowsAutoSaving(of: timed))
+    }
 }
 
 private extension SavingToGalleryTests {
@@ -138,9 +171,60 @@ private extension SavingToGalleryTests {
         })
     }
     
+    func allowsAutoSaving(
+        of message: Message,
+        isStored: Bool = true,
+        userFlags: CachedUserFlags = []
+    ) throws -> Bool {
+        let fixture = try StateSyncFixture(name: "auto-save")
+        defer {
+            XCTAssertTrue(fixture.close())
+        }
+        let chatId = message.id.peerId
+        fixture.seedPeers([try XCTUnwrap(message.peers[chatId])])
+        let media = AnyMediaReference.message(
+            message: MessageReference(message),
+            media: try XCTUnwrap(message.media.first)
+        )
+        let userId = self.userId
+        return try XCTUnwrap(fixture.transaction { transaction in
+            transaction.updatePeerCachedData(peerIds: [userId], update: { _, _ in
+                CachedUserData().withUpdatedFlags(userFlags)
+            })
+            if isStored {
+                let _ = transaction.addMessages([self.stored(message)], location: .UpperHistoryBlock)
+            }
+            return transaction.allowsSavingToGallery(
+                media,
+                fromChat: chatId
+            )
+        })
+    }
+    
+    func stored(_ message: Message) -> StoreMessage {
+        return StoreMessage(
+            id: message.id,
+            customStableId: nil,
+            globallyUniqueId: nil,
+            groupingKey: nil,
+            threadId: nil,
+            timestamp: message.timestamp,
+            flags: StoreMessageFlags(message.flags),
+            tags: [],
+            globalTags: [],
+            localTags: [],
+            forwardInfo: nil,
+            authorId: nil,
+            text: message.text,
+            attributes: message.attributes,
+            media: []
+        )
+    }
+    
     func user() -> TelegramUser {
         return StateSyncFixture.makeUser(
             id: self.userId,
+            accessHash: 1,
             firstName: "User"
         )
     }
