@@ -11,6 +11,17 @@ public enum SaveToCameraRollError {
     case notSaved
 }
 
+/// Ends at the first whole file. A download status can still come after it, and it would replace the save that has
+/// started: the asset would get to Photos, and the screen would show an error.
+func endWithWholeFile() -> (Signal<(FetchMediaDataState, Bool), NoError>) -> Signal<(FetchMediaDataState, Bool), NoError> {
+    take(until: { state, _ in
+        guard case let .data(data) = state else {
+            return SignalTakeAction(passthrough: true, complete: false)
+        }
+        return SignalTakeAction(passthrough: true, complete: data.isComplete)
+    })
+}
+
 /// Asks Photos for a new asset and tells `completion` whether the asset is in the library.
 ///
 /// Photos refuses a video the system cannot play (an unsupported codec or container) only in the completion handler, and
