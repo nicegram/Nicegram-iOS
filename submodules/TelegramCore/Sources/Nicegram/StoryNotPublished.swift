@@ -80,6 +80,17 @@ extension Stories.LocalState {
         self.notPublished?.removeAll { $0.stableId == stableId }
     }
     
+    // iOS or the person has stopped the upload. A bot preview has no screen to send it again from, so it leaves the queue.
+    mutating func stopUpload(stableId: Int32) {
+        self.items.removeAll { item in
+            guard case .botPreview = item.target else {
+                return false
+            }
+            return item.stableId == stableId
+        }
+        self.keepAsNotPublished(stableId: stableId, errorCode: nil)
+    }
+    
     private func isNotPublished(_ item: Stories.PendingItem) -> Bool {
         return self.notPublishedReason(stableId: item.stableId) != nil
     }
@@ -100,18 +111,16 @@ func _internal_keepStoryAsNotPublished<T>(
 }
 
 public extension TelegramEngine.Messages {
-    func keepStoryAsNotPublished(stableId: Int32) {
-        let signal: Signal<Never, NoError> = _internal_keepStoryAsNotPublished(
-            postbox: self.account.postbox,
-            stableId: stableId,
-            errorCode: nil
-        )
-        let _ = signal.startStandalone()
-    }
-    
     func retryStoryUpload(stableId: Int32) {
         let _ = updateLocalStoryState(postbox: self.account.postbox) { state in
             state.publishAgain(stableId: stableId)
+        }
+        .startStandalone()
+    }
+    
+    func stopStoryUpload(stableId: Int32) {
+        let _ = updateLocalStoryState(postbox: self.account.postbox) { state in
+            state.stopUpload(stableId: stableId)
         }
         .startStandalone()
     }

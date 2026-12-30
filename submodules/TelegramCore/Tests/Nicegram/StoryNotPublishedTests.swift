@@ -74,6 +74,24 @@ final class StoryNotPublishedTests: StateSyncTestCase {
         XCTAssertNil(state.notPublished)
     }
     
+    func testAStoppedStoryStaysAndAStoppedBotPreviewLeaves() {
+        let botPreview = Stories.PendingTarget.botPreview(
+            id: StateSyncFixture.accountPeerId,
+            language: nil
+        )
+        var state = Stories.LocalState(items: [
+            self.story(stableId: 1),
+            self.story(stableId: 2, target: botPreview),
+            self.story(stableId: 3, target: botPreview)
+        ])
+        state.stopUpload(stableId: 1)
+        state.stopUpload(stableId: 2)
+        
+        XCTAssertEqual(state.items.map(\.stableId), [1, 3])
+        XCTAssertEqual(state.notPublishedReason(stableId: 1), .other(errorCode: nil))
+        XCTAssertEqual(state.withoutNotPublished().items.map(\.stableId), [3])
+    }
+    
     func testAQueueStoredByAnOlderVersionOpens() throws {
         struct OlderLocalState: Codable {
             let items: [Stories.PendingItem]
@@ -116,9 +134,12 @@ private extension StoryNotPublishedTests {
     }
     
     // A dice needs no file upload, so the refusal of the story itself is the only answer to script.
-    func story(stableId: Int32) -> Stories.PendingItem {
+    func story(
+        stableId: Int32,
+        target: Stories.PendingTarget = .myStories
+    ) -> Stories.PendingItem {
         return Stories.PendingItem(
-            target: .myStories,
+            target: target,
             stableId: stableId,
             timestamp: self.baseDate,
             media: TelegramMediaDice(emoji: "🎲"),

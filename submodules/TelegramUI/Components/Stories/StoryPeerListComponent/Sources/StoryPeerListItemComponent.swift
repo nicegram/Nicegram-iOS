@@ -481,6 +481,7 @@ public final class StoryPeerListItemComponent: Component {
         if lhs.hasNotPublished != rhs.hasNotPublished {
             return false
         }
+        //
         if lhs.scale != rhs.scale {
             return false
         }
@@ -997,6 +998,7 @@ public final class StoryPeerListItemComponent: Component {
                 // Fork change StoryNotPublished
                 } else if component.hasNotPublished {
                     titleString = component.strings.VoiceOver_Chat_Failed
+                //
                 } else {
                     titleString = component.strings.StoryFeed_MyStory
                 }
@@ -1188,6 +1190,7 @@ public final class StoryPeerListItemComponent: Component {
             // Fork change StoryNotPublished
             } else if component.peer.id != component.context.account.peerId && showsNotPublished {
                 accessibilityValue = component.strings.VoiceOver_Chat_Failed
+            //
             } else if component.peer.id != component.context.account.peerId && (component.unseenCount != 0 || component.hasLiveItems) {
                 if component.hasUnseenCloseFriendsItems {
                     accessibilityValue = component.strings.VoiceOver_Stories_Unseen + ", " + component.strings.Story_Privacy_CategoryCloseFriends

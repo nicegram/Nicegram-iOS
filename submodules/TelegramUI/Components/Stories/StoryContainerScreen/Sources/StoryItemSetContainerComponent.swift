@@ -2103,6 +2103,7 @@ public final class StoryItemSetContainerComponent: Component {
                                     notPublishedAction: { [weak self] reason in
                                         self?.performNotPublishedAction(reason: reason)
                                     }
+                                    //
                                 )),
                                 environment: {},
                                 containerSize: CGSize(width: max(itemLayout.containerSize.width, component.minimumInputPanelWidth), height: 200.0)
@@ -6281,6 +6282,7 @@ public final class StoryItemSetContainerComponent: Component {
             
             component.presentController(alertController, nil)
         }
+        //
         
         private func performReorderAction() {
             guard let component = self.component else {

@@ -861,6 +861,7 @@ public final class EngineStorySubscriptions: Equatable {
             if lhs.hasNotPublished != rhs.hasNotPublished {
                 return false
             }
+            //
             if lhs.storyCount != rhs.storyCount {
                 return false
             }

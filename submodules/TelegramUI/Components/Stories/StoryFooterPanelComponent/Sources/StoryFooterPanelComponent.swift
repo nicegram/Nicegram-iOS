@@ -182,6 +182,7 @@ public final class StoryFooterPanelComponent: Component {
         private var notPublishedReason: StoryNotPublishedReason?
         private let notPublishedReasonDisposable = MetaDisposable()
         private lazy var notPublishedIcon = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Resend"), color: .white)
+        //
         
         public let externalContainerView: UIView
         
@@ -278,6 +279,7 @@ public final class StoryFooterPanelComponent: Component {
                 component.notPublishedAction(notPublishedReason)
                 return
             }
+            //
             component.cancelUploadAction()
         }
         
@@ -303,13 +305,13 @@ public final class StoryFooterPanelComponent: Component {
             applyState = true
         }
         
-        // Fork change StoryNotPublished
         private func notPublishedStatusState() -> SemanticStatusNodeState? {
             guard self.notPublishedReason != nil else {
                 return nil
             }
             return self.notPublishedIcon.map { .customIcon($0) }
         }
+        //
         
         func update(component: StoryFooterPanelComponent, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
             let isFirstTime = self.component == nil
@@ -397,6 +399,7 @@ public final class StoryFooterPanelComponent: Component {
                 // Fork change StoryNotPublished
                 let isNotPublished = self.notPublishedReason != nil
                 let statusText = isNotPublished ? component.strings.VoiceOver_Chat_Failed : component.strings.Story_Footer_Uploading
+                //
                 
                 let uploadingTextSize = uploadingText.update(
                     transition: .immediate,
@@ -421,6 +424,7 @@ public final class StoryFooterPanelComponent: Component {
                 // VoiceOver: "Uploading..." with the progress the ring shows; activation cancels as the tap does.
                 // Fork change StoryNotPublished
                 statusButton.accessibilityLabel = statusText
+                // Fork change StoryNotPublished
                 statusButton.accessibilityValue = isNotPublished ? nil : "\(Int(max(0.0, min(1.0, self.uploadProgress)) * 100.0))%"
                 statusButton.accessibilityTraits = .button
                 
