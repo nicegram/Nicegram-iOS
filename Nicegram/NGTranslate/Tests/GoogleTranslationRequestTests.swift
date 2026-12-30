@@ -19,7 +19,10 @@ final class GoogleTranslationRequestTests: XCTestCase {
     func testTheBodyCarriesTheWholeText() throws {
         let long = String(repeating: "Сегодня хорошая погода. ", count: 170)
         for text in [long, "50% & more + a gift = 100? #sale", "Привет.\n\nКак дела? 🙂"] {
-            let request = try self.engine.makeRequest(text: text, targetLanguage: "en")
+            let request = try self.engine.makeRequest(
+                text: text,
+                targetLanguage: "en"
+            )
 
             XCTAssertEqual(try self.bodyText(request), text)
         }
@@ -28,7 +31,10 @@ final class GoogleTranslationRequestTests: XCTestCase {
     func testTheUrlKeepsTheTargetLanguage() throws {
         let expected = ["en": "en", "pt-br": "pt", "ru-raw": "ru", "zh": "zh-CN", "zh-hant": "zh-TW"]
         for (language, code) in expected {
-            let request = try self.engine.makeRequest(text: "text", targetLanguage: language)
+            let request = try self.engine.makeRequest(
+                text: "text",
+                targetLanguage: language
+            )
 
             let components = URLComponents(
                 url: try XCTUnwrap(request.url),
