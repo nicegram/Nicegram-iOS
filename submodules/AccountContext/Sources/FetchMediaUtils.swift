@@ -37,7 +37,8 @@ private func fetchCategoryForFile(_ file: TelegramMediaFile) -> FetchManagerCate
 // Nicegram downloading feature
 public func messageMediaFileInteractiveFetched(context: AccountContext, message: Message, file: TelegramMediaFile, userInitiated: Bool, storeToDownloadsPeerId: EnginePeer.Id? = nil, shouldSave: Bool = false) -> Signal<Void, NoError> {
     // Nicegram downloading feature, 'accountContext, shouldSave' params added
-    return messageMediaFileInteractiveFetched(fetchManager: context.fetchManager, messageId: message.id, messageReference: MessageReference(message), file: file, userInitiated: userInitiated, priority: .userInitiated, storeToDownloadsPeerId: storeToDownloadsPeerId, accountContext: context, shouldSave: shouldSave)
+    // Fork change SavingToGallery, 'message.allowsSavingToGallery' added
+    return messageMediaFileInteractiveFetched(fetchManager: context.fetchManager, messageId: message.id, messageReference: MessageReference(message), file: file, userInitiated: userInitiated, priority: .userInitiated, storeToDownloadsPeerId: storeToDownloadsPeerId, accountContext: context, shouldSave: shouldSave && message.allowsSavingToGallery)
 }
 // Nicegram downloading feature, 'accountContext, shouldSave' params added
 public func messageMediaFileInteractiveFetched(fetchManager: FetchManager, messageId: MessageId, messageReference: MessageReference, file: TelegramMediaFile, ranges: RangeSet<Int64> = RangeSet<Int64>(0 ..< Int64.max), userInitiated: Bool, priority: FetchManagerPriority, storeToDownloadsPeerId: EnginePeer.Id? = nil, accountContext: AccountContext?, shouldSave: Bool = false) -> Signal<Void, NoError> {
