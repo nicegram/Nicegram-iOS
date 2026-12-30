@@ -2,6 +2,7 @@ import AccountContext
 import Display
 import Foundation
 import PresentationDataUtils
+import SwiftSignalKit
 import TelegramCore
 
 public enum SaveToCameraRollError {
@@ -36,6 +37,33 @@ func saveToPhotos(
             completion(isSaved)
         }
     )
+}
+
+/// Turns a completion without an asset into `.notSaved`: a media that has no file completes at once, and callers read a
+/// completion as "saved".
+func failWithoutAsset(
+    isAssetSaved: @escaping () -> Bool,
+    presentError: @escaping (SaveToCameraRollError) -> Void
+) -> (Signal<Float, SaveToCameraRollError>) -> Signal<Float, SaveToCameraRollError> {
+    { signal in
+        Signal { subscriber in
+            let fail: (SaveToCameraRollError) -> Void = { error in
+                presentError(error)
+                subscriber.putError(error)
+            }
+            return signal.start(
+                next: subscriber.putNext,
+                error: fail,
+                completed: {
+                    if isAssetSaved() {
+                        subscriber.putCompletion()
+                    } else {
+                        fail(.notSaved)
+                    }
+                }
+            )
+        }
+    }
 }
 
 /// Presents nothing for `.accessDenied`, which has an alert of its own.

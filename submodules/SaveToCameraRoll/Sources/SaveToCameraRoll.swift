@@ -111,6 +111,9 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
         videoData = .single(nil)
     }
 
+    // Fork change SaveToPhotosResult
+    let isAssetSaved = Atomic<Bool>(value: false)
+    //
     return combineLatest(
         queue: Queue.mainQueue(),
         mediaData,
@@ -160,14 +163,10 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                     // Fork change SaveToPhotosResult
                     let finish: (Bool) -> Void = { isSaved in
                         if isSaved {
+                            let _ = isAssetSaved.swap(true)
                             subscriber.putNext(1.0)
                             subscriber.putCompletion()
                         } else {
-                            if presentsError {
-                                Queue.mainQueue().async {
-                                    presentSaveToCameraRollError(.notSaved, context: context)
-                                }
-                            }
                             subscriber.putError(.notSaved)
                         }
                     }
@@ -251,6 +250,19 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
             return .complete()
         }
     }
+    // Fork change SaveToPhotosResult
+    |> failWithoutAsset(
+        isAssetSaved: { isAssetSaved.with { $0 } },
+        presentError: { error in
+            guard presentsError else {
+                return
+            }
+            Queue.mainQueue().async {
+                presentSaveToCameraRollError(error, context: context)
+            }
+        }
+    )
+    //
 }
 
 public func copyToPasteboard(context: AccountContext, userLocation: MediaResourceUserLocation, mediaReference: AnyMediaReference) -> Signal<Void, NoError> {

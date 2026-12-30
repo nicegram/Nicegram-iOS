@@ -3792,6 +3792,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                                         // Fork change SaveToPhotosResult, 'error' handler added
                                         }, error: { [weak saveScreen] _ in
                                             saveScreen?.dismiss()
+                                        //
                                         }, completed: { [weak saveScreen] in
                                             guard let saveScreen else {
                                                 return

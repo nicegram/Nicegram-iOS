@@ -35,6 +35,7 @@ swift_library(
     ]),
     deps = [
         ":SaveToCameraRoll",
+        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
     ],
 )
 
