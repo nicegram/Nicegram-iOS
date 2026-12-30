@@ -100,9 +100,15 @@ public func fetchMediaData(context: AccountContext, userLocation: MediaResourceU
 // Fork change SaveToPhotosResult, 'presentsError' param added, the error type was NoError: callers read a completion as "saved"
 public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourceUserLocation, customUserContentType: MediaResourceUserContentType? = nil, mediaReference: AnyMediaReference, video: AnyMediaReference? = nil, presentsError: Bool = true) -> Signal<Float, SaveToCameraRollError> {
     let mediaData: Signal<(FetchMediaDataState, Bool), NoError> = fetchMediaData(context: context, userLocation: userLocation, customUserContentType: customUserContentType, mediaReference: mediaReference)
+    // Fork change SaveToPhotosResult
+    |> endWithWholeFile()
+    //
     let videoData: Signal<FetchMediaDataState?, NoError>
     if let video {
         videoData = fetchMediaData(context: context, userLocation: userLocation, customUserContentType: customUserContentType, mediaReference: video)
+        // Fork change SaveToPhotosResult
+        |> endWithWholeFile()
+        //
         |> map { state, _ in
             return state
         }
@@ -148,7 +154,8 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                 mainData = data
             }
         }
-        if let mainData, mainData.isComplete, videoData != nil || !waitForVideo {
+        // Fork change SaveToPhotosResult, was 'videoData != nil': the export of a half-loaded video fails, and a failure is an error now
+        if let mainData, mainData.isComplete, videoData?.isComplete == true || !waitForVideo {
             // Fork change SaveToPhotosResult, the error type was NoError
             return Signal<Float, SaveToCameraRollError> { subscriber in
                 DeviceAccess.authorizeAccess(to: .mediaLibrary(.save), presentationData: context.sharedContext.currentPresentationData.with { $0 }, present: { c, a in
@@ -197,6 +204,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                             // Fork change SaveToPhotosResult, a failed export ended nothing and a refusal by Photos ended as saved
                             guard success else {
                                 let _ = try? FileManager.default.removeItem(atPath: tempVideoPath)
+                                let _ = try? FileManager.default.removeItem(at: outputVideoURL)
                                 finish(false)
                                 return
                             }
@@ -204,6 +212,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                             saveToPhotos(
                                 completion: { isSaved in
                                     let _ = try? FileManager.default.removeItem(atPath: tempVideoPath)
+                                    let _ = try? FileManager.default.removeItem(at: outputVideoURL)
                                     finish(isSaved)
                                 },
                                 performChanges: performChanges,
