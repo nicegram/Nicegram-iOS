@@ -36,6 +36,7 @@ swift_library(
     deps = [
         ":SaveToCameraRoll",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+        "//submodules/TelegramCore:TelegramCore",
     ],
 )
 

@@ -1,8 +1,31 @@
 import SwiftSignalKit
+import TelegramCore
 import XCTest
 @testable import SaveToCameraRoll
 
 final class SaveToPhotosTests: XCTestCase {
+    /// A refused save writes to `Logger.shared`, which traps while no logger is installed.
+    private static let isLoggerInstalled: Bool = {
+        let path = NSTemporaryDirectory() + "SaveToPhotosTests-logs"
+        try? FileManager.default.createDirectory(
+            atPath: path,
+            withIntermediateDirectories: true
+        )
+        let logger = Logger(
+            rootPath: path,
+            basePath: path
+        )
+        logger.logToFile = false
+        logger.logToConsole = false
+        Logger.setSharedLogger(logger)
+        return true
+    }()
+
+    override func setUp() {
+        super.setUp()
+        XCTAssertTrue(Self.isLoggerInstalled)
+    }
+
     func testAnAssetPhotosAcceptedIsSaved() {
         XCTAssertEqual(results(photosAnswer: (true, nil), isAssetRequested: true), [true])
     }
