@@ -7,7 +7,10 @@ final class GoogleTranslationRequestTests: XCTestCase {
     // Telegram's own message limit. As a query item this text made a URL of about 25 KB, and the endpoint
     // answers HTTP 400 above 16 KB: the user saw "Sorry, translation unavailable".
     func testALongRussianMessageStaysOutOfTheUrl() throws {
-        let request = try self.engine.makeRequest(text: String(repeating: "я", count: 4096), targetLanguage: "en")
+        let request = try self.engine.makeRequest(
+            text: String(repeating: "я", count: 4096),
+            targetLanguage: "en"
+        )
 
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertLessThan(try XCTUnwrap(request.url).absoluteString.utf8.count, 200)
@@ -27,7 +30,11 @@ final class GoogleTranslationRequestTests: XCTestCase {
         for (language, code) in expected {
             let request = try self.engine.makeRequest(text: "text", targetLanguage: language)
 
-            let items = URLComponents(url: try XCTUnwrap(request.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let components = URLComponents(
+                url: try XCTUnwrap(request.url),
+                resolvingAgainstBaseURL: false
+            )
+            let items = components?.queryItems ?? []
             XCTAssertEqual(items.first(where: { $0.name == "tl" })?.value, code)
             XCTAssertNil(items.first(where: { $0.name == "q" }))
         }
