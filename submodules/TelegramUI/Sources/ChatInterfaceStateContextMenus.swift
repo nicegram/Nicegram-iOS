@@ -1541,7 +1541,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 // automatic translation the bubble may show), and Translate opens the sheet with the page itself so the
                 // translation keeps its formatting.
                 var translationText = messageText
-                let richTranslationPage = richMessageTranslationPage(messageText: messageText, richText: message.attributes.first(where: { $0 is RichTextMessageAttribute }) as? RichTextMessageAttribute)
+                // Nicegram Translate, the text of a rich message can only be our translation: the page is what gets translated
+                let richTranslationPage = richMessageTranslationPage(messageText: message.hasNicegramTranslation() ? "" : messageText, richText: message.attributes.first(where: { $0 is RichTextMessageAttribute }) as? RichTextMessageAttribute)
                 if let richTranslationPage {
                     translationText = instantPageTranslationText(richTranslationPage)
                 }
@@ -2352,9 +2353,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             //
             
             // Nicegram Translate
-            let textToTranslate = message.textToTranslate()
             if !isSecretChat,
-               !textToTranslate.isEmpty {
+               !message.textToTranslate().isEmpty {
                 var title = l("Messages.Translate")
                 if message.hasNicegramTranslation() {
                     title = l("Messages.UndoTranslate")
@@ -2368,8 +2368,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         )
                     } else {
                         let toLang = getPreferredTranslationTargetLanguage(presentationData)
-                        let _ = (nicegramTranslate(
-                            textToTranslate,
+                        let _ = (message.nicegramTranslation(
+                            context: context,
                             toLang: toLang
                         ) |> deliverOnMainQueue).start(next: { translated in
                             message.addNicegramTranslation(

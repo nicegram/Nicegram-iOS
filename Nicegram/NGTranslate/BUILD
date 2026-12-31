@@ -35,8 +35,11 @@ swift_library(
     testonly = True,
     srcs = [
         "Sources/GoogleTranslationEngine.swift",
+        "Sources/InstantPageTextToTranslate.swift",
         "Sources/LanguageCode.swift",
+        "Sources/MessageTextToTranslate.swift",
         "Sources/OnDeviceTranslationEngine.swift",
+        "Sources/TextParts.swift",
         "Sources/TranslationEngine.swift",
     ],
     deps = [
@@ -55,6 +58,8 @@ swift_library(
     ]),
     deps = [
         ":NGTranslateTested",
+        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+        "//submodules/TelegramCore:TelegramCore",
     ],
 )
 

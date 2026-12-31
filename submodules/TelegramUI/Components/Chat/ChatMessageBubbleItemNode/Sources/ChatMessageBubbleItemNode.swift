@@ -460,6 +460,12 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
         if richText != nil && !skipText {
             result.append((message, ChatMessageRichDataBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
             needReactions = false
+            
+            // Nicegram Translate, the translation is the message's text: it goes under the rich content it translates
+            if message.hasNicegramTranslation(), let textIndex = result.lastIndex(where: { $0.1 == ChatMessageTextBubbleContentNode.self }) {
+                result.append(result.remove(at: textIndex))
+            }
+            //
         }
         
         if message.adAttribute != nil {
@@ -8294,14 +8300,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             //            let locale = presentationData.strings.baseLanguageCode
             //            var title = l("Messages.Translate")
-            let textToTranslate = message.textToTranslate()
             if message.hasNicegramTranslation() {
                 message.removeNicegramTranslation(context: context)
             } else {
                 let toLang = getPreferredTranslationTargetLanguage(presentationData)
-                // Nicegram Translate, gtranslate replaced with nicegramTranslate
-                let _ = (nicegramTranslate(
-                    textToTranslate,
+                let _ = (message.nicegramTranslation(
+                    context: context,
                     toLang: toLang
                 ) |> deliverOnMainQueue).start(next: { translated in
                     message.addNicegramTranslation(

@@ -17,19 +17,12 @@ extension GoogleTranslationEngine {
         from sourceLanguage: String?,
         to targetLanguage: String
     ) async throws -> String {
-        let request = try makeRequest(
-            text: text,
-            targetLanguage: targetLanguage
-        )
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw UnexpectedError()
+        try await text.translatedByParts { part in
+            try await translatePart(
+                part,
+                to: targetLanguage
+            )
         }
-        let translation = try parseTranslation(from: data)
-        guard !translation.isEmpty else {
-            throw UnexpectedError()
-        }
-        return translation
     }
 
     // The text goes in the body: the endpoint answers HTTP 400 to a URL over 16 KB, and percent-encoding
@@ -48,6 +41,7 @@ extension GoogleTranslationEngine {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
+        request.timeoutInterval = translationTimeLimit
         request.httpBody = try Data("q=\(percentEncoded(text))".utf8)
         request.setValue(
             "application/x-www-form-urlencoded; charset=utf-8",
@@ -58,6 +52,25 @@ extension GoogleTranslationEngine {
 }
 
 private extension GoogleTranslationEngine {
+    func translatePart(
+        _ text: String,
+        to targetLanguage: String
+    ) async throws -> String {
+        let request = try makeRequest(
+            text: text,
+            targetLanguage: targetLanguage
+        )
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw UnexpectedError()
+        }
+        let translation = try parseTranslation(from: data)
+        guard !translation.isEmpty else {
+            throw UnexpectedError()
+        }
+        return translation
+    }
+
     func googleLanguageCode(_ code: String) -> String {
         switch normalizedLanguageCode(code) {
         case "zh", "zh-hans":
