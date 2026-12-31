@@ -235,13 +235,13 @@ final class PeerInfoStoryGridScreenComponent: Component {
                 
                 let valueNorm: Float = 1.0 / Float(sortedItems.count)
                 var progressStart: Float = 0.0
-                // Fork change SaveToPhotosResult
+                // Nicegram SaveToPhotosResult
                 let firstError = Atomic<SaveToCameraRollError?>(value: nil)
                 //
                 for (_, item) in sortedItems {
                     let itemOffset = progressStart
                     progressStart += valueNorm
-                    // Fork change SaveToPhotosResult, 'presentsError' argument and 'catch' added: one failed story does not stop the rest
+                    // Nicegram SaveToPhotosResult, 'presentsError' argument and 'catch' added: one failed story does not stop the rest
                     signals.append(saveToCameraRoll(context: component.context, userLocation: .other, mediaReference: .story(peer: peerReference, id: item.id, media: item.media._asMedia()), presentsError: false)
                     |> map { progress -> Float in
                         return itemOffset + progress * valueNorm
@@ -267,7 +267,7 @@ final class PeerInfoStoryGridScreenComponent: Component {
                     guard let saveScreen else {
                         return
                     }
-                    // Fork change SaveToPhotosResult
+                    // Nicegram SaveToPhotosResult
                     if let error = firstError.with({ $0 }) {
                         saveScreen.dismiss()
                         presentSaveToCameraRollError(error, context: component.context)
