@@ -3789,7 +3789,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                                                 return
                                             }
                                             saveScreen.content = .progress(stringSaving, progress)
-                                        // Fork change SaveToPhotosResult, 'error' handler added
+                                        // Nicegram SaveToPhotosResult, 'error' handler added
                                         }, error: { [weak saveScreen] _ in
                                             saveScreen?.dismiss()
                                         //
