@@ -27,6 +27,29 @@ swift_library(
     ],
 )
 
+# The tests link the files they test and not `:NGTranslate`: that one depends on NGUtils and through it on WebRTC,
+# which does not link into a test bundle.
+swift_library(
+    name = "NGTranslateTested",
+    module_name = "NGTranslate",
+    testonly = True,
+    srcs = [
+        "Sources/GoogleTranslationEngine.swift",
+        "Sources/InstantPageTextToTranslate.swift",
+        "Sources/LanguageCode.swift",
+        "Sources/MessageTextToTranslate.swift",
+        "Sources/OnDeviceTranslationEngine.swift",
+        "Sources/TextParts.swift",
+        "Sources/TranslationEngine.swift",
+    ],
+    deps = [
+        "//Nicegram/NGLogging:NGLogging",
+        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+        "//submodules/TelegramCore:TelegramCore",
+        "@swiftpkg_nicegram_assistant_ios//:NGCore",
+    ],
+)
+
 swift_library(
     name = "NGTranslateTestsLib",
     testonly = True,
@@ -34,7 +57,7 @@ swift_library(
         "Tests/**/*.swift",
     ]),
     deps = [
-        ":NGTranslate",
+        ":NGTranslateTested",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/TelegramCore:TelegramCore",
     ],
