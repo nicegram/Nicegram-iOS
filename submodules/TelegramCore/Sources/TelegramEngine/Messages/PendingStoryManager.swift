@@ -299,7 +299,7 @@ public extension Stories {
     
     struct LocalState: Equatable, Codable {
         public var items: [PendingItem]
-        // Fork change StoryNotPublished: optional, a queue stored by an older version has no such key.
+        // Nicegram StoryNotPublished: optional, a queue stored by an older version has no such key.
         public var notPublished: [NotPublishedItem]?
         
         public init(
@@ -441,7 +441,7 @@ final class PendingStoryManager {
         }
         
         private func update(localState: Stories.LocalState) {
-            // Fork change StoryNotPublished: the rest of the queue goes on.
+            // Nicegram StoryNotPublished: the rest of the queue goes on.
             let localState = localState.withoutNotPublished()
             if let currentPendingItemContext = self.currentPendingItemContext, !localState.items.contains(where: { $0.randomId == currentPendingItemContext.item.randomId }) {
                 self.currentPendingItemContext = nil
@@ -543,7 +543,7 @@ final class PendingStoryManager {
                         pendingItemContext.progress = Float(uploadInfo.index) * partTotalProgress
                     }
                     pendingItemContext.disposable = (_internal_uploadStoryImpl(postbox: self.postbox, network: self.network, accountPeerId: self.accountPeerId, stateManager: self.stateManager, messageMediaPreuploadManager: self.messageMediaPreuploadManager, revalidationContext: self.revalidationContext, auxiliaryMethods: self.auxiliaryMethods, toPeerId: toPeerId, stableId: stableId, media: firstItem.media, mediaAreas: firstItem.mediaAreas, text: firstItem.text, entities: firstItem.entities, embeddedStickers: firstItem.embeddedStickers, pin: firstItem.pin, privacy: firstItem.privacy, isForwardingDisabled: firstItem.isForwardingDisabled, period: Int(firstItem.period), folders: firstItem.folders, music: firstItem.music, randomId: firstItem.randomId, forwardInfo: firstItem.forwardInfo)
-                    // Fork change StoryNotPublished: the attempt has ended. A story that is still in the queue was not published.
+                    // Nicegram StoryNotPublished: the attempt has ended. A story that is still in the queue was not published.
                     |> then(_internal_keepStoryAsNotPublished(postbox: self.postbox, stableId: stableId, errorCode: nil))
                     |> deliverOn(self.queue)).start(next: { [weak self] event in
                         guard let `self` = self else {

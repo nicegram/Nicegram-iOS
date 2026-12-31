@@ -1543,7 +1543,7 @@ public extension TelegramEngine {
                             hasUnseenCloseFriends: false,
                             hasLiveItems: false,
                             hasPending: accountPendingItemCount != 0,
-                            // Fork change StoryNotPublished
+                            // Nicegram StoryNotPublished
                             hasNotPublished: localState?.hasNotPublishedMyStory() ?? false,
                             storyCount: accountPendingItemCount,
                             unseenCount: 0,
@@ -1589,7 +1589,7 @@ public extension TelegramEngine {
                                         hasUnseenCloseFriends: hasUnseenCloseFriends,
                                         hasLiveItems: hasLiveItems,
                                         hasPending: accountPendingItemCount != 0,
-                                        // Fork change StoryNotPublished
+                                        // Nicegram StoryNotPublished
                                         hasNotPublished: localState?.hasNotPublishedMyStory() ?? false,
                                         storyCount: itemsView.items.count + accountPendingItemCount,
                                         unseenCount: unseenCount,
@@ -1673,7 +1673,7 @@ public extension TelegramEngine {
                                 hasUnseenCloseFriends: hasUnseenCloseFriends,
                                 hasLiveItems: hasLiveItems,
                                 hasPending: maxPendingTimestamp != nil,
-                                // Fork change StoryNotPublished
+                                // Nicegram StoryNotPublished
                                 hasNotPublished: localState?.hasNotPublishedStory(peerId: peerId) ?? false,
                                 storyCount: itemsView.items.count,
                                 unseenCount: unseenCount,
@@ -1713,7 +1713,7 @@ public extension TelegramEngine {
                                         hasUnseenCloseFriends: false,
                                         hasLiveItems: false,
                                         hasPending: true,
-                                        // Fork change StoryNotPublished
+                                        // Nicegram StoryNotPublished
                                         hasNotPublished: localState.hasNotPublishedStory(peerId: peerId),
                                         storyCount: 0,
                                         unseenCount: 0,

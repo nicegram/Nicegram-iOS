@@ -388,7 +388,7 @@ public final class StoryPeerListItemComponent: Component {
     public let hasLiveItems: Bool
     public let hasItems: Bool
     public let ringAnimation: RingAnimation?
-    // Fork change StoryNotPublished
+    // Nicegram StoryNotPublished
     public let hasNotPublished: Bool
     public let scale: CGFloat
     public let fullWidth: CGFloat
@@ -411,7 +411,7 @@ public final class StoryPeerListItemComponent: Component {
         hasLiveItems: Bool,
         hasItems: Bool,
         ringAnimation: RingAnimation?,
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         hasNotPublished: Bool,
         scale: CGFloat,
         fullWidth: CGFloat,
@@ -433,7 +433,7 @@ public final class StoryPeerListItemComponent: Component {
         self.hasLiveItems = hasLiveItems
         self.hasItems = hasItems
         self.ringAnimation = ringAnimation
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         self.hasNotPublished = hasNotPublished
         self.scale = scale
         self.fullWidth = fullWidth
@@ -477,7 +477,7 @@ public final class StoryPeerListItemComponent: Component {
         if lhs.ringAnimation != rhs.ringAnimation {
             return false
         }
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         if lhs.hasNotPublished != rhs.hasNotPublished {
             return false
         }
@@ -995,7 +995,7 @@ public final class StoryPeerListItemComponent: Component {
             if component.peer.id == component.context.account.peerId {
                 if let ringAnimation = component.ringAnimation, case .progress = ringAnimation {
                     titleString = component.strings.StoryFeed_MyUploading
-                // Fork change StoryNotPublished
+                // Nicegram StoryNotPublished
                 } else if component.hasNotPublished {
                     titleString = component.strings.VoiceOver_Chat_Failed
                 //
@@ -1007,7 +1007,7 @@ public final class StoryPeerListItemComponent: Component {
             }
             
             var titleTransition = transition
-            // Fork change StoryNotPublished: no success animation after a refusal.
+            // Nicegram StoryNotPublished: no success animation after a refusal.
             if let previousAnimation = previousComponent?.ringAnimation, case .progress = previousAnimation, component.ringAnimation == nil, !component.hasNotPublished {
                 if let titleView = self.title.view, let snapshotView = titleView.snapshotView(afterScreenUpdates: false) {
                     self.titleContainer.addSubview(snapshotView)
@@ -1050,7 +1050,7 @@ public final class StoryPeerListItemComponent: Component {
                 titleConstrainedSize.width -= iconContainerSize.width + iconSpacing
             }
             
-            // Fork change StoryNotPublished
+            // Nicegram StoryNotPublished
             let showsNotPublished = component.hasNotPublished && component.ringAnimation == nil
             let titleSize = self.title.update(
                 transition: .immediate,
@@ -1187,7 +1187,7 @@ public final class StoryPeerListItemComponent: Component {
                 accessibilityValue = storyUploadProgressAccessibilityValue(Double(max(0.0, min(1.0, progress))), strings: component.strings)
             } else if component.peer.id == component.context.account.peerId && !component.hasItems {
                 accessibilityValue = component.strings.StoryFeed_AddStory
-            // Fork change StoryNotPublished
+            // Nicegram StoryNotPublished
             } else if component.peer.id != component.context.account.peerId && showsNotPublished {
                 accessibilityValue = component.strings.VoiceOver_Chat_Failed
             //

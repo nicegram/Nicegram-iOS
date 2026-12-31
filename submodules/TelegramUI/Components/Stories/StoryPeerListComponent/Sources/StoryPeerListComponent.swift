@@ -1276,7 +1276,7 @@ public final class StoryPeerListComponent: Component {
                         hasLiveItems: hasLiveItems,
                         hasItems: hasItems,
                         ringAnimation: itemRingAnimation,
-                        // Fork change StoryNotPublished
+                        // Nicegram StoryNotPublished
                         hasNotPublished: itemSet.hasNotPublished,
                         scale: itemScale,
                         fullWidth: expandedItemWidth,
@@ -1418,7 +1418,7 @@ public final class StoryPeerListComponent: Component {
                         hasLiveItems: itemSet.hasLiveItems,
                         hasItems: hasItems,
                         ringAnimation: itemRingAnimation,
-                        // Fork change StoryNotPublished
+                        // Nicegram StoryNotPublished
                         hasNotPublished: itemSet.hasNotPublished,
                         scale: itemScale,
                         fullWidth: expandedItemWidth,

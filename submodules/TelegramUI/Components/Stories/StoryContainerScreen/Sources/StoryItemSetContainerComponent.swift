@@ -2099,7 +2099,7 @@ public final class StoryItemSetContainerComponent: Component {
                                         component.context.engine.messages.cancelStoryUpload(stableId: component.slice.item.storyItem.id)
                                         controller.dismissWithoutTransitionOut()
                                     },
-                                    // Fork change StoryNotPublished
+                                    // Nicegram StoryNotPublished
                                     notPublishedAction: { [weak self] reason in
                                         self?.performNotPublishedAction(reason: reason)
                                     }
@@ -6247,7 +6247,7 @@ public final class StoryItemSetContainerComponent: Component {
             component.presentController(alertController, nil)
         }
         
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         private func performNotPublishedAction(reason: StoryNotPublishedReason) {
             guard let component = self.component else {
                 return

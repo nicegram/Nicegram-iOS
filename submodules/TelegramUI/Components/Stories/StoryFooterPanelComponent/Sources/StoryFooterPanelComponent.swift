@@ -59,7 +59,7 @@ public final class StoryFooterPanelComponent: Component {
     public let forwardAction: () -> Void
     public let repostAction: () -> Void
     public let cancelUploadAction: () -> Void
-    // Fork change StoryNotPublished
+    // Nicegram StoryNotPublished
     public let notPublishedAction: (StoryNotPublishedReason) -> Void
     
     public init(
@@ -82,7 +82,7 @@ public final class StoryFooterPanelComponent: Component {
         forwardAction: @escaping () -> Void,
         repostAction: @escaping () -> Void,
         cancelUploadAction: @escaping () -> Void,
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         notPublishedAction: @escaping (StoryNotPublishedReason) -> Void
     ) {
         self.context = context
@@ -104,7 +104,7 @@ public final class StoryFooterPanelComponent: Component {
         self.forwardAction = forwardAction
         self.repostAction = repostAction
         self.cancelUploadAction = cancelUploadAction
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         self.notPublishedAction = notPublishedAction
     }
     
@@ -178,7 +178,7 @@ public final class StoryFooterPanelComponent: Component {
         private var uploadProgress: Float = 0.0
         private var uploadProgressDisposable: Disposable?
         
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         private var notPublishedReason: StoryNotPublishedReason?
         private let notPublishedReasonDisposable = MetaDisposable()
         private lazy var notPublishedIcon = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Resend"), color: .white)
@@ -255,7 +255,7 @@ public final class StoryFooterPanelComponent: Component {
         
         deinit {
             self.uploadProgressDisposable?.dispose()
-            // Fork change StoryNotPublished
+            // Nicegram StoryNotPublished
             self.notPublishedReasonDisposable.dispose()
         }
         
@@ -274,7 +274,7 @@ public final class StoryFooterPanelComponent: Component {
             guard let component = self.component else {
                 return
             }
-            // Fork change StoryNotPublished
+            // Nicegram StoryNotPublished
             if let notPublishedReason = self.notPublishedReason {
                 component.notPublishedAction(notPublishedReason)
                 return
@@ -283,7 +283,7 @@ public final class StoryFooterPanelComponent: Component {
             component.cancelUploadAction()
         }
         
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         private func observeNotPublishedReason(component: StoryFooterPanelComponent) {
             self.notPublishedReason = nil
             guard component.storyItem.isPending else {
@@ -327,7 +327,7 @@ public final class StoryFooterPanelComponent: Component {
             if self.component?.storyItem.id != component.storyItem.id || self.component?.storyItem.isPending != component.storyItem.isPending {
                 self.uploadProgressDisposable?.dispose()
                 self.uploadProgress = 0.0
-                // Fork change StoryNotPublished
+                // Nicegram StoryNotPublished
                 self.observeNotPublishedReason(component: component)
                 
                 if component.storyItem.isPending {
@@ -393,10 +393,10 @@ public final class StoryFooterPanelComponent: Component {
                 statusNode.view.frame = CGRect(origin: CGPoint(x: innerLeftOffset, y: floor((size.height - statusSize.height) * 0.5)), size: statusSize)
                 innerLeftOffset += statusSize.width + 10.0
                 
-                // Fork change StoryNotPublished: the retry icon in place of the progress ring.
+                // Nicegram StoryNotPublished: the retry icon in place of the progress ring.
                 statusNode.transitionToState(self.notPublishedStatusState() ?? .progress(value: CGFloat(max(0.08, self.uploadProgress)), cancelEnabled: true, appearance: SemanticStatusNodeState.ProgressAppearance(inset: 0.0, lineWidth: 2.0), animateRotation: true))
                 
-                // Fork change StoryNotPublished
+                // Nicegram StoryNotPublished
                 let isNotPublished = self.notPublishedReason != nil
                 let statusText = isNotPublished ? component.strings.VoiceOver_Chat_Failed : component.strings.Story_Footer_Uploading
                 //
@@ -422,9 +422,9 @@ public final class StoryFooterPanelComponent: Component {
                 
                 transition.setAlpha(view: statusButton, alpha: 1.0 - sideContentFraction)
                 // VoiceOver: "Uploading..." with the progress the ring shows; activation cancels as the tap does.
-                // Fork change StoryNotPublished
+                // Nicegram StoryNotPublished
                 statusButton.accessibilityLabel = statusText
-                // Fork change StoryNotPublished
+                // Nicegram StoryNotPublished
                 statusButton.accessibilityValue = isNotPublished ? nil : "\(Int(max(0.0, min(1.0, self.uploadProgress)) * 100.0))%"
                 statusButton.accessibilityTraits = .button
                 

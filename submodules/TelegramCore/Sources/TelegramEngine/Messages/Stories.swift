@@ -811,7 +811,7 @@ public final class EngineStorySubscriptions: Equatable {
         public let hasUnseenCloseFriends: Bool
         public let hasLiveItems: Bool
         public let hasPending: Bool
-        // Fork change StoryNotPublished
+        // Nicegram StoryNotPublished
         public let hasNotPublished: Bool
         public let storyCount: Int
         public let unseenCount: Int
@@ -823,7 +823,7 @@ public final class EngineStorySubscriptions: Equatable {
             hasUnseenCloseFriends: Bool,
             hasLiveItems: Bool,
             hasPending: Bool,
-            // Fork change StoryNotPublished
+            // Nicegram StoryNotPublished
             hasNotPublished: Bool = false,
             storyCount: Int,
             unseenCount: Int,
@@ -834,7 +834,7 @@ public final class EngineStorySubscriptions: Equatable {
             self.hasUnseenCloseFriends = hasUnseenCloseFriends
             self.hasLiveItems = hasLiveItems
             self.hasPending = hasPending
-            // Fork change StoryNotPublished
+            // Nicegram StoryNotPublished
             self.hasNotPublished = hasNotPublished
             self.storyCount = storyCount
             self.unseenCount = unseenCount
@@ -857,7 +857,7 @@ public final class EngineStorySubscriptions: Equatable {
             if lhs.hasLiveItems != rhs.hasLiveItems {
                 return false
             }
-            // Fork change StoryNotPublished
+            // Nicegram StoryNotPublished
             if lhs.hasNotPublished != rhs.hasNotPublished {
                 return false
             }
@@ -1466,7 +1466,7 @@ func _internal_uploadStoryImpl(
                             music: apiMusic
                         ))
                         |> map(Optional.init)
-                        // Fork change StoryNotPublished: `.single(nil)` took the refused story out of the queue without a word.
+                        // Nicegram StoryNotPublished: `.single(nil)` took the refused story out of the queue without a word.
                         |> `catch` { error -> Signal<Api.Updates?, NoError> in
                             return _internal_keepStoryAsNotPublished(postbox: postbox, stableId: stableId, errorCode: error.errorDescription)
                         }

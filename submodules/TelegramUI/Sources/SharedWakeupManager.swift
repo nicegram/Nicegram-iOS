@@ -530,7 +530,7 @@ public final class SharedWakeupManager {
             Logger.shared.log("Wakeup", "Story BG task external cancel: cancelling \(stableIds.count) stories in account \(accountId.int64)")
             let engineMessages = TelegramEngine(account: account).messages
             for stableId in stableIds {
-                // Fork change StoryNotPublished: iOS can end the task by itself. The story stays, the person decides.
+                // Nicegram StoryNotPublished: iOS can end the task by itself. The story stays, the person decides.
                 engineMessages.stopStoryUpload(stableId: stableId)
             }
         }
