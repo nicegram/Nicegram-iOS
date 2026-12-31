@@ -811,6 +811,8 @@ public final class EngineStorySubscriptions: Equatable {
         public let hasUnseenCloseFriends: Bool
         public let hasLiveItems: Bool
         public let hasPending: Bool
+        // Nicegram StoryNotPublished
+        public let hasNotPublished: Bool
         public let storyCount: Int
         public let unseenCount: Int
         public let lastTimestamp: Int32
@@ -821,6 +823,8 @@ public final class EngineStorySubscriptions: Equatable {
             hasUnseenCloseFriends: Bool,
             hasLiveItems: Bool,
             hasPending: Bool,
+            // Nicegram StoryNotPublished
+            hasNotPublished: Bool = false,
             storyCount: Int,
             unseenCount: Int,
             lastTimestamp: Int32
@@ -830,6 +834,8 @@ public final class EngineStorySubscriptions: Equatable {
             self.hasUnseenCloseFriends = hasUnseenCloseFriends
             self.hasLiveItems = hasLiveItems
             self.hasPending = hasPending
+            // Nicegram StoryNotPublished
+            self.hasNotPublished = hasNotPublished
             self.storyCount = storyCount
             self.unseenCount = unseenCount
             self.lastTimestamp = lastTimestamp
@@ -851,6 +857,11 @@ public final class EngineStorySubscriptions: Equatable {
             if lhs.hasLiveItems != rhs.hasLiveItems {
                 return false
             }
+            // Nicegram StoryNotPublished
+            if lhs.hasNotPublished != rhs.hasNotPublished {
+                return false
+            }
+            //
             if lhs.storyCount != rhs.storyCount {
                 return false
             }
@@ -1455,8 +1466,9 @@ func _internal_uploadStoryImpl(
                             music: apiMusic
                         ))
                         |> map(Optional.init)
-                        |> `catch` { _ -> Signal<Api.Updates?, NoError> in
-                            return .single(nil)
+                        // Nicegram StoryNotPublished: `.single(nil)` took the refused story out of the queue without a word.
+                        |> `catch` { error -> Signal<Api.Updates?, NoError> in
+                            return _internal_keepStoryAsNotPublished(postbox: postbox, stableId: stableId, errorCode: error.errorDescription)
                         }
                         |> mapToSignal { updates -> Signal<PendingStoryUploadResult, NoError> in
                             return postbox.transaction { transaction -> PendingStoryUploadResult in

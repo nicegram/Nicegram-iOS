@@ -2098,7 +2098,12 @@ public final class StoryItemSetContainerComponent: Component {
                                         }
                                         component.context.engine.messages.cancelStoryUpload(stableId: component.slice.item.storyItem.id)
                                         controller.dismissWithoutTransitionOut()
+                                    },
+                                    // Nicegram StoryNotPublished
+                                    notPublishedAction: { [weak self] reason in
+                                        self?.performNotPublishedAction(reason: reason)
                                     }
+                                    //
                                 )),
                                 environment: {},
                                 containerSize: CGSize(width: max(itemLayout.containerSize.width, component.minimumInputPanelWidth), height: 200.0)
@@ -6241,6 +6246,43 @@ public final class StoryItemSetContainerComponent: Component {
             
             component.presentController(alertController, nil)
         }
+        
+        // Nicegram StoryNotPublished
+        private func performNotPublishedAction(reason: StoryNotPublishedReason) {
+            guard let component = self.component else {
+                return
+            }
+            
+            let messages = component.context.engine.messages
+            let stableId = component.slice.item.storyItem.id
+            let alertController = storyNotPublishedAlert(
+                context: component.context,
+                theme: component.theme,
+                reason: reason,
+                openPremium: { [weak self] in
+                    self?.presentStoriesUpgradeScreen(source: .stories)
+                },
+                resend: {
+                    messages.retryStoryUpload(stableId: stableId)
+                },
+                delete: { [weak self] in
+                    messages.cancelStoryUpload(stableId: stableId)
+                    (self?.component?.controller() as? StoryContainerScreen)?.dismissWithoutTransitionOut()
+                }
+            )
+            alertController.dismissed = { [weak self] _ in
+                guard let self else {
+                    return
+                }
+                self.sendMessageContext.actionSheet = nil
+                self.updateIsProgressPaused()
+            }
+            self.sendMessageContext.actionSheet = alertController
+            self.updateIsProgressPaused()
+            
+            component.presentController(alertController, nil)
+        }
+        //
         
         private func performReorderAction() {
             guard let component = self.component else {
