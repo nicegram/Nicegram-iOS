@@ -66,7 +66,7 @@ private final class DownloadedMediaStoreContext {
         }
         if let resource = resource {
             self.disposable = (postbox.transaction { transaction -> (MediaAutoSaveSettings, EnginePeer?, CachedPeerData?) in
-                // Fork change SavingToGallery, a chat or a message that forbids saving wins over the settings; with no peer nothing is saved
+                // Nicegram SavingToGallery, a chat or a message that forbids saving wins over the settings; with no peer nothing is saved
                 guard transaction.allowsSavingToGallery(
                     media,
                     fromChat: peerId
@@ -310,7 +310,7 @@ final class DownloadedMediaStoreManagerImpl: DownloadedMediaStoreManager {
                 return
             }
             for item in items {
-                // Fork change SavingToGallery, added `|| !item.message.allowsSavingToGallery`
+                // Nicegram SavingToGallery, added `|| !item.message.allowsSavingToGallery`
                 if item.message.containsSecretMedia || !item.message.allowsSavingToGallery {
                     continue
                 }

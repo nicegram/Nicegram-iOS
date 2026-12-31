@@ -835,7 +835,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
         self.playbackRate = playbackRate
         self.generateStoreAfterDownload = generateStoreAfterDownload ?? { [weak context] message, file -> (() -> Void)? in
             return {
-                // Fork change SavingToGallery, added `, message.allowsSavingToGallery`: a message from the search is not stored, and the auto-save cannot ask it
+                // Nicegram SavingToGallery, added `, message.allowsSavingToGallery`: a message from the search is not stored, and the auto-save cannot ask it
                 guard let context, message.allowsSavingToGallery else {
                     return
                 }
