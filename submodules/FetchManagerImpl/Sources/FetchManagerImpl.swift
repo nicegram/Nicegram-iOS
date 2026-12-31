@@ -40,7 +40,7 @@ private final class FetchManagerLocationEntry {
     
     var userInitiated: Bool = false
     var storeToDownloadsPeerId: EnginePeer.Id?
-    // Fork change SavingToGallery
+    // Nicegram SavingToGallery
     let saveVideo = Atomic<SaveDownloadedVideo?>(value: nil)
     //
     let references = Bag<FetchManagerPriority>()
@@ -434,7 +434,7 @@ private final class FetchManagerCategoryContext {
                                 let _ = addRecentDownloadItem(postbox: postbox, item: RecentDownloadItem(messageId: messageId, resourceId: entry.resourceReference.resource.id.stringRepresentation, timestamp: Int32(Date().timeIntervalSince1970), isSeen: false)).start()
                             }
                             
-                            // Fork change SavingToGallery, before Telegram's auto-save: the queue saves a video once
+                            // Nicegram SavingToGallery, before Telegram's auto-save: the queue saves a video once
                             if let mediaReference = entry.mediaReference, let saveVideo = entry.saveVideo.swap(nil), saveVideo(userLocation, mediaReference) {
                                 return .single(type)
                             }
@@ -780,7 +780,7 @@ public final class FetchManagerImpl: FetchManager {
         }
     }
     
-    // Fork change SavingToGallery, 'saveVideo' param added. The FetchManager protocol's method is in FetchManagerImpl+SavingToGallery.swift
+    // Nicegram SavingToGallery, 'saveVideo' param added. The FetchManager protocol's method is in FetchManagerImpl+SavingToGallery.swift
     func interactivelyFetched(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, mediaReference: AnyMediaReference?, resourceReference: MediaResourceReference, ranges: RangeSet<Int64>, statsCategory: MediaResourceStatsCategory, elevatedPriority: Bool, userInitiated: Bool, priority: FetchManagerPriority = .userInitiated, storeToDownloadsPeerId: EnginePeer.Id?, saveVideo: SaveDownloadedVideo?) -> Signal<Void, NoError> {
         let queue = self.queue
         return Signal { [weak self] subscriber in
@@ -803,7 +803,7 @@ public final class FetchManagerImpl: FetchManager {
                         if let peerId = storeToDownloadsPeerId {
                             entry.storeToDownloadsPeerId = peerId
                         }
-                        // Fork change SavingToGallery
+                        // Nicegram SavingToGallery
                         if let saveVideo = saveVideo {
                             let _ = entry.saveVideo.swap(saveVideo)
                         }

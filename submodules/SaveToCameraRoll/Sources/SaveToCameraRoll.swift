@@ -97,16 +97,16 @@ public func fetchMediaData(context: AccountContext, userLocation: MediaResourceU
     }
 }
 
-// Fork change SaveToPhotosResult, 'presentsError' param added, the error type was NoError: callers read a completion as "saved"
+// Nicegram SaveToPhotosResult, 'presentsError' param added, the error type was NoError: callers read a completion as "saved"
 public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourceUserLocation, customUserContentType: MediaResourceUserContentType? = nil, mediaReference: AnyMediaReference, video: AnyMediaReference? = nil, presentsError: Bool = true) -> Signal<Float, SaveToCameraRollError> {
     let mediaData: Signal<(FetchMediaDataState, Bool), NoError> = fetchMediaData(context: context, userLocation: userLocation, customUserContentType: customUserContentType, mediaReference: mediaReference)
-    // Fork change SaveToPhotosResult
+    // Nicegram SaveToPhotosResult
     |> endWithWholeFile()
     //
     let videoData: Signal<FetchMediaDataState?, NoError>
     if let video {
         videoData = fetchMediaData(context: context, userLocation: userLocation, customUserContentType: customUserContentType, mediaReference: video)
-        // Fork change SaveToPhotosResult
+        // Nicegram SaveToPhotosResult
         |> endWithWholeFile()
         //
         |> map { state, _ in
@@ -117,7 +117,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
         videoData = .single(nil)
     }
 
-    // Fork change SaveToPhotosResult
+    // Nicegram SaveToPhotosResult
     let isAssetSaved = Atomic<Bool>(value: false)
     //
     return combineLatest(
@@ -125,7 +125,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
         mediaData,
         videoData
     )
-    // Fork change SaveToPhotosResult, castError added
+    // Nicegram SaveToPhotosResult, castError added
     |> castError(SaveToCameraRollError.self)
     |> mapToSignal { stateAndIsImage, videoStateAndIsImage -> Signal<Float, SaveToCameraRollError> in
         let isImage = stateAndIsImage.1
@@ -154,20 +154,20 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                 mainData = data
             }
         }
-        // Fork change SaveToPhotosResult, was 'videoData != nil': the export of a half-loaded video fails, and a failure is an error now
+        // Nicegram SaveToPhotosResult, was 'videoData != nil': the export of a half-loaded video fails, and a failure is an error now
         if let mainData, mainData.isComplete, videoData?.isComplete == true || !waitForVideo {
-            // Fork change SaveToPhotosResult, the error type was NoError
+            // Nicegram SaveToPhotosResult, the error type was NoError
             return Signal<Float, SaveToCameraRollError> { subscriber in
                 DeviceAccess.authorizeAccess(to: .mediaLibrary(.save), presentationData: context.sharedContext.currentPresentationData.with { $0 }, present: { c, a in
                     context.sharedContext.presentGlobalController(c, a)
                 }, openSettings: context.sharedContext.applicationBindings.openSettings, { authorized in
                     if !authorized {
-                        // Fork change SaveToPhotosResult, was putCompletion
+                        // Nicegram SaveToPhotosResult, was putCompletion
                         subscriber.putError(.accessDenied)
                         return
                     }
 
-                    // Fork change SaveToPhotosResult
+                    // Nicegram SaveToPhotosResult
                     let finish: (Bool) -> Void = { isSaved in
                         if isSaved {
                             let _ = isAssetSaved.swap(true)
@@ -190,7 +190,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                     if isImage, let videoData, let imageData = try? Data(contentsOf: URL(fileURLWithPath: mainData.path)) {
                         let id = UUID().uuidString
 
-                        // Fork change SaveToPhotosResult, was a forced unwrap
+                        // Nicegram SaveToPhotosResult, was a forced unwrap
                         guard let jpegWithID = addAssetIdentifierToJPEG(imageData, assetIdentifier: id) else {
                             finish(false)
                             return
@@ -201,7 +201,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                         try? FileManager.default.copyItem(atPath: videoData.path, toPath: tempVideoPath)
 
                         addAssetIdentifierToVideo(inputURL: URL(fileURLWithPath: tempVideoPath), outputURL: outputVideoURL, assetIdentifier: id) { success in
-                            // Fork change SaveToPhotosResult, a failed export ended nothing and a refusal by Photos ended as saved
+                            // Nicegram SaveToPhotosResult, a failed export ended nothing and a refusal by Photos ended as saved
                             guard success else {
                                 let _ = try? FileManager.default.removeItem(atPath: tempVideoPath)
                                 let _ = try? FileManager.default.removeItem(at: outputVideoURL)
@@ -227,7 +227,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
                             //
                         }
                     } else {
-                        // Fork change SaveToPhotosResult, a refusal by Photos and a file that was not read or copied ended as saved
+                        // Nicegram SaveToPhotosResult, a refusal by Photos and a file that was not read or copied ended as saved
                         saveToPhotos(
                             completion: { isSaved in
                                 let _ = try? FileManager.default.removeItem(atPath: tempVideoPath)
@@ -259,7 +259,7 @@ public func saveToCameraRoll(context: AccountContext, userLocation: MediaResourc
             return .complete()
         }
     }
-    // Fork change SaveToPhotosResult
+    // Nicegram SaveToPhotosResult
     |> failWithoutAsset(
         isAssetSaved: { isAssetSaved.with { $0 } },
         presentError: { error in

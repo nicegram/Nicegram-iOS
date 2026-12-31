@@ -18,7 +18,7 @@ swift_library(
         "//submodules/AccountContext:AccountContext",
         "//submodules/DeviceAccess:DeviceAccess",
         "//submodules/LegacyComponents:LegacyComponents",
-        # Fork change SaveToPhotosResult
+        # Nicegram SaveToPhotosResult
         "//submodules/PresentationDataUtils:PresentationDataUtils",
     ],
     visibility = [
@@ -26,7 +26,7 @@ swift_library(
     ],
 )
 
-# Fork change SaveToPhotosResult
+# Nicegram SaveToPhotosResult
 swift_library(
     name = "SaveToCameraRollTestsLib",
     testonly = True,

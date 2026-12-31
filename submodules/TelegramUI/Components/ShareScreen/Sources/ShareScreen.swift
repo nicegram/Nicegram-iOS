@@ -732,11 +732,11 @@ public final class ShareScreen: ViewControllerComponentContainer {
         }
         guard !references.isEmpty else { return }
         self.isSaving = true
-        // Fork change SaveToPhotosResult
+        // Nicegram SaveToPhotosResult
         let firstError = Atomic<SaveToCameraRollError?>(value: nil)
         //
         self.saveDisposable.set((combineLatest(references.map { location, reference in
-            // Fork change SaveToPhotosResult, 'presentsError' argument and 'catch' added: one failed item does not stop the rest
+            // Nicegram SaveToPhotosResult, 'presentsError' argument and 'catch' added: one failed item does not stop the rest
             SaveToCameraRoll.saveToCameraRoll(context: self.context, userLocation: location, mediaReference: reference, presentsError: false) |> `catch` { error -> Signal<Float, NoError> in
                 let _ = firstError.modify { $0 ?? error }
                 return .single(1.0)
@@ -744,7 +744,7 @@ public final class ShareScreen: ViewControllerComponentContainer {
         }) |> filter { values in values.allSatisfy { $0 >= 1.0 } } |> take(1) |> deliverOnMainQueue).start(next: { [weak self] _ in
             guard let self else { return }
             self.isSaving = false
-            // Fork change SaveToPhotosResult
+            // Nicegram SaveToPhotosResult
             if let error = firstError.with({ $0 }) {
                 presentSaveToCameraRollError(error, context: self.context)
                 return
