@@ -48,7 +48,7 @@ private final class FetchManagerLocationEntry {
     
     var userInitiated: Bool = false
     var storeToDownloadsPeerId: EnginePeer.Id?
-    // Fork change SavingToGallery
+    // Nicegram SavingToGallery
     var shouldSave: Bool = false
     //
     let references = Bag<FetchManagerPriority>()
@@ -456,10 +456,10 @@ private final class FetchManagerCategoryContext {
                             if let mediaReference = entry.mediaReference,
                                 let context = accountContext,
                                 NGSettings.shouldDownloadVideo,
-                                // Fork change SavingToGallery: 'shouldSave' comes from the request that started this entry, maybe one for another video
+                                // Nicegram SavingToGallery: 'shouldSave' comes from the request that started this entry, maybe one for another video
                                 entry.shouldSave,
                                 shouldSave {
-                                // Fork change SavingToGallery
+                                // Nicegram SavingToGallery
                                 let _ = (saveDownloadedVideo(context: context, userLocation: userLocation, mediaReference: mediaReference)
                                          |> deliverOnMainQueue).start(completed: {
                                     Task { @MainActor in
@@ -834,7 +834,7 @@ public final class FetchManagerImpl: FetchManager {
                         if let peerId = storeToDownloadsPeerId {
                             entry.storeToDownloadsPeerId = peerId
                         }
-                        // Fork change SavingToGallery
+                        // Nicegram SavingToGallery
                         if shouldSave {
                             entry.shouldSave = true
                         }
