@@ -426,7 +426,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                     }
                     
                     if let subject = item.associatedData.subject, case .messageOptions = subject {
-                    // Fork change Translate: the text of a rich message is our translation, the chat's translation is in the page
+                    // Nicegram Translate: the text of a rich message is our translation, the chat's translation is in the page
                     } else if item.message.attributes.contains(where: { $0 is RichTextMessageAttribute }) {
                     //
                     } else if !item.message.text.isEmpty && incoming {

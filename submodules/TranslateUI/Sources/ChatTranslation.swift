@@ -404,7 +404,7 @@ private func chatTranslationLocationState(context: AccountContext, peerId: Engin
                             var fromLangs: [String: Int] = [:]
                             var count = 0
                             for message in messages {
-                                // Fork change Translate: the text of a rich message is our translation, not the chat's language
+                                // Nicegram Translate: the text of a rich message is our translation, not the chat's language
                                 if message.richText != nil {
                                     continue
                                 }
