@@ -1,4 +1,6 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
+load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl", "ios_test_runner")
 
 swift_library(
     name = "SaveToCameraRoll",
@@ -16,6 +18,40 @@ swift_library(
         "//submodules/AccountContext:AccountContext",
         "//submodules/DeviceAccess:DeviceAccess",
         "//submodules/LegacyComponents:LegacyComponents",
+        # Nicegram SaveToPhotosResult
+        "//submodules/PresentationDataUtils:PresentationDataUtils",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
+# Nicegram SaveToPhotosResult
+swift_library(
+    name = "SaveToCameraRollTestsLib",
+    testonly = True,
+    srcs = glob([
+        "Tests/**/*.swift",
+    ]),
+    deps = [
+        ":SaveToCameraRoll",
+        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+        "//submodules/TelegramCore:TelegramCore",
+    ],
+)
+
+ios_test_runner(
+    name = "SaveToCameraRollTestRunner",
+    device_type = "iPhone 17",
+    os_version = "26.5",
+)
+
+ios_unit_test(
+    name = "SaveToCameraRollTests",
+    minimum_os_version = "15.0",
+    runner = ":SaveToCameraRollTestRunner",
+    deps = [
+        ":SaveToCameraRollTestsLib",
     ],
     visibility = [
         "//visibility:public",

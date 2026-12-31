@@ -235,12 +235,20 @@ final class PeerInfoStoryGridScreenComponent: Component {
                 
                 let valueNorm: Float = 1.0 / Float(sortedItems.count)
                 var progressStart: Float = 0.0
+                // Nicegram SaveToPhotosResult
+                let firstError = Atomic<SaveToCameraRollError?>(value: nil)
+                //
                 for (_, item) in sortedItems {
                     let itemOffset = progressStart
                     progressStart += valueNorm
-                    signals.append(saveToCameraRoll(context: component.context, userLocation: .other, mediaReference: .story(peer: peerReference, id: item.id, media: item.media._asMedia()))
+                    // Nicegram SaveToPhotosResult, 'presentsError' argument and 'catch' added: one failed story does not stop the rest
+                    signals.append(saveToCameraRoll(context: component.context, userLocation: .other, mediaReference: .story(peer: peerReference, id: item.id, media: item.media._asMedia()), presentsError: false)
                     |> map { progress -> Float in
                         return itemOffset + progress * valueNorm
+                    }
+                    |> `catch` { error -> Signal<Float, NoError> in
+                        let _ = firstError.modify { $0 ?? error }
+                        return .complete()
                     })
                 }
                 
@@ -259,6 +267,13 @@ final class PeerInfoStoryGridScreenComponent: Component {
                     guard let saveScreen else {
                         return
                     }
+                    // Nicegram SaveToPhotosResult
+                    if let error = firstError.with({ $0 }) {
+                        saveScreen.dismiss()
+                        presentSaveToCameraRollError(error, context: component.context)
+                        return
+                    }
+                    //
                     saveScreen.content = .completion(strings.Story_TooltipSaved)
                     Queue.mainQueue().after(3.0, { [weak saveScreen] in
                         saveScreen?.dismiss()

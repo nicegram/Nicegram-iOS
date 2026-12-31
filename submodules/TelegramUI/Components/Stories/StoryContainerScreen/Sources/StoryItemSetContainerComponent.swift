@@ -6150,6 +6150,10 @@ public final class StoryItemSetContainerComponent: Component {
                     return
                 }
                 saveScreen.content = .progress(stringSaving, progress)
+            // Nicegram SaveToPhotosResult, 'error' handler added
+            }, error: { [weak saveScreen] _ in
+                saveScreen?.dismiss()
+            //
             }, completed: { [weak saveScreen] in
                 guard let saveScreen else {
                     return
