@@ -575,6 +575,15 @@ func openResolvedUrlImpl(
                             present(joinLinkPreviewController, nil)
                         }
                     }
+                // Nicegram InviteLinkLimit, a refused link only flashed and showed nothing
+                }, error: { error in
+                    switch error {
+                    case .flood:
+                        present(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.TwoStepAuth_FloodError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
+                    case .generic:
+                        break
+                    }
+                //
                 })
             } else {
                 let joinLinkPreviewController = JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
